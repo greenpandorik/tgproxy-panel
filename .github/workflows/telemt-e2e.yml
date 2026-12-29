@@ -22,8 +22,32 @@ jobs:
       - name: Validate shell scripts
         run: |
           bash -n deploy/run-e2e-telemt.sh deploy/e2e-smoke-telemt.sh
-          shellcheck deploy/run-e2e-telemt.sh deploy/e2e-smoke-telemt.sh
+          shellcheck deploy/run-e2e-telemt.sh deploy/e2e-smoke-telemt.sh deploy/verify-panel-backup.sh deploy/check-node-releases.sh
+      - name: Validate production archives and node Caddyfile
+        if: github.event_name == 'workflow_dispatch'
+        run: bash deploy/check-node-releases.sh
       - name: Exercise the real pinned telemt and agent
         # Downloads the official checksum-verified musl archive and connects to
         # Telegram upstreams. Deliberately outside the network-independent PR gate.
+        env:
+          CHECK_ENGINE_ROLLBACK: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: make e2e-telemt
+
+  arm64:
+    name: PostgreSQL 16 backup and restore on ARM64
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - working-directory: deploy
+        run: |
+          trap 'docker compose down -v' EXIT
+          {
+            echo "MASTER_KEY=$(openssl rand -base64 32)"
+            echo "SESSION_SECRET=$(openssl rand -base64 32)"
+            echo "NODE_DRIVER=mock"
+            echo "UPDATE_CHECK=false"
+          } > .env
+          docker compose up -d --wait --build postgres panel
+          bash verify-panel-backup.sh

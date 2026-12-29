@@ -95,11 +95,7 @@ if [[ "$ADMIN_OK" -ne 1 ]]; then
 	exit 1
 fi
 
-log "verifying a PostgreSQL 16 backup in a separate database"
-backup="$("${COMPOSE[@]}" exec -T panel /app/panel db backup)"
-file="$(sed -n 's/^backup written: \(.*\) ([0-9]* bytes)$/\1/p' <<<"$backup")"
-[[ -n "$file" ]] || { log "FAIL: backup path missing"; exit 1; }
-"${COMPOSE[@]}" exec -T panel /app/panel db verify "${file##*/}"
+bash verify-panel-backup.sh
 
 log "running e2e-smoke-telemt.sh (phase 1: create the telemt node)"
 OUT="$(PANEL_URL="$PANEL_URL" ADMIN_USER="$ADMIN_USER" ADMIN_PASS="$ADMIN_PASS" ./e2e-smoke-telemt.sh)"

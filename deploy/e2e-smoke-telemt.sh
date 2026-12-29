@@ -209,6 +209,36 @@ $JOB_LOG"
 	done
 }
 
+# Only used on the disposable bench. Keep the current config and quota database
+# while booting the previous release, then return to the image's pinned binary.
+check_engine_rollback() {
+	local previous=3.5.14 sha=71c1454f79cf755edea0985500629daba553002f9863be754e8e38a418822773
+	local pinned target version
+	pinned="$(sed -n 's/^TELEMT_VERSION=//p' "$SCRIPT_DIR/../.env.example")"
+	node_exec bash -eu -s -- "$previous" "$sha" <<-'SH'
+			cd /usr/local/bin
+			cp telemt telemt.pinned
+			curl -fsSL --retry 3 "https://github.com/telemt/telemt/releases/download/$1/telemt-x86_64-linux-musl.tar.gz" -o /tmp/old.tgz
+			echo "$2  /tmp/old.tgz" | sha256sum -c -
+			tar -xOzf /tmp/old.tgz telemt >telemt.previous
+			chmod 755 telemt.previous
+	SH
+	for target in previous pinned; do
+		version="$previous"
+		if [[ "$target" == pinned ]]; then version="$pinned"; fi
+		node_exec mv "/usr/local/bin/telemt.$target" /usr/local/bin/telemt
+		node_exec systemctl restart telemt
+		for _ in $(seq 1 90); do
+			if telemt_api /v1/health/ready | jq -e '.data.ready==true' >/dev/null 2>&1; then break; fi
+			sleep 1
+		done
+		telemt_api /v1/health/ready | jq -e '.data.ready==true' >/dev/null || die "telemt $version failed to restart"
+		telemt_api /v1/system/info | jq -e --arg v "$version" '.data.version | contains($v)' >/dev/null || die "expected telemt $version"
+		[[ "$(quota_reset_time "$1")" == "$2" ]] || die "quota reset changed on telemt $version"
+		log "telemt $version ready with the same quota period"
+	done
+}
+
 phase_continue() {
 	[[ -f "$STATE_FILE" ]] || die "no state file at $STATE_FILE; run this script once without --continue first"
 	# shellcheck disable=SC1090
@@ -427,6 +457,10 @@ $JOB_LOG"
 	tls_domains="$(jq -r '[.items[0].links[] | select(.kind=="tls") | .domain] | join(",")' <<<"$LAST_BODY")"
 	[[ "$tls_domains" == "$NODE_HOSTNAME,backup.example.org" ]] || die "expected a Fake-TLS link per domain, got: $tls_domains (body: $LAST_BODY)"
 	log "backup domain live: telemt restarted with it, the key has a Fake-TLS link per domain"
+
+	if [[ "${CHECK_ENGINE_ROLLBACK:-0}" == 1 ]]; then
+		check_engine_rollback "$profile_name" "$reset_after"
+	fi
 
 	log "revoking the key"
 	pid_before="$(telemt_pid)"
