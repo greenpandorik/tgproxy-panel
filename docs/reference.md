@@ -205,6 +205,13 @@ server needs its own values.
 
 ### Updating servers
 
+Panel 2.18.0 pins [Telemt 3.5.18](https://github.com/telemt/telemt/releases/tag/3.5.18)
+and installs [Caddy 2.11.9](https://github.com/caddyserver/caddy/releases/tag/v2.11.9) on new
+Telemt nodes. A new node reserves space for the configured key cap and one service profile
+before its first start. Raising that cap on an existing node may still require a restart.
+The [disposable test](https://github.com/greenpandorik/tgproxy-panel/actions/runs/52607775470)
+booted 3.5.14 and then 3.5.18 with the same quota period. Test one node before a fleet rollout.
+
 The panel decides which telemt a server should run: the pair `TELEMT_VERSION` and
 `TELEMT_SHA256_X86_64` in its `.env`. `sudo /opt/tgproxy-panel/install.sh --update` moves this
 pair to the values the new panel release ships. Servers keep what they have until you update
@@ -972,7 +979,7 @@ The panel reads its settings from `.env`. The file `.env.example` lists them all
 | `NODE_DRIVER` | `gateway` | `gateway` for real servers, `mock` for demos and tests |
 | `METRICS_TOKEN` | none | Protects `/metrics`. Required with `gateway` |
 | `TPROXY_COMMIT` | `52a5feb7fac38f68da5afef9cedd9b3bfc8473ca` | The `tproxy-server` commit for new tproxy servers, 7 to 40 lowercase hex characters |
-| `TELEMT_VERSION` | `3.5.14` | The telemt release for telemt servers, like `3.5.7` |
+| `TELEMT_VERSION` | `3.5.18` | The telemt release for telemt servers, like `3.5.7` |
 | `TELEMT_SHA256_X86_64` | none, filled in `.env.example` | sha256 of `telemt-x86_64-linux-gnu.tar.gz` for that release. Required with `gateway`. Change it together with `TELEMT_VERSION` |
 | `FEATURE_TOTP` | `true` | `false` hides two-factor login |
 | `TRUST_FORWARDED_FOR` | `true` | Take the visitor's IP from `X-Forwarded-For`. Right when Caddy sits in front, since it rewrites the header. Local mode without Caddy sets `false`, otherwise the login attempt limit could be bypassed with a forged header |
@@ -986,7 +993,7 @@ The panel reads its settings from `.env`. The file `.env.example` lists them all
 | `PROBE_LOCATIONS` | none | Names of the external check locations, separated by commas or spaces: letters, digits, `_` and `-` |
 | `ALERT_WEBHOOK_URL` | none | HTTPS address for alerts, without login, query or fragment |
 | `ALERT_WEBHOOK_SECRET` | none | HMAC secret for the webhook, at least 32 characters |
-| `BACKUP_AGE_RECIPIENT` | none | age X25519 public key; each backup is encrypted to it |
+| `BACKUP_AGE_RECIPIENT` | none | One public age key (hybrid or existing X25519) for encrypting backups |
 | `BACKUP_UPLOAD_URL` | none | HTTPS address that accepts `PUT /<name>.dump.age`. Needs `BACKUP_AGE_RECIPIENT` |
 | `BACKUP_UPLOAD_TOKEN` | none | Optional bearer token for the upload |
 | `BACKUP_VERIFY` | `false` | `true` restores each new backup into a temporary database to test it. The database role needs `CREATEDB` |

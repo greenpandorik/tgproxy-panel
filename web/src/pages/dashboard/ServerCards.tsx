@@ -81,15 +81,18 @@ function ServerCard({ node, writer }: { node: Node; writer: boolean }) {
             : t('nodes.last_seen_never')}
         </p>
       ) : (
-        <p className="flex items-baseline justify-between gap-3 text-body text-foreground">
+        <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-body text-foreground">
           <span>
             {isMetricPresent(node.people_online)
               ? t('dashboard.card_people', { value: num(node.people_online) })
               : t('dashboard.card_people_unknown')}
           </span>
           {latency !== undefined && (
-            <span className={cn('mono text-mono', DC_TONE_TEXT[dcTone(latency)])} title={t('nodes.column_telegram')}>
-              {num(Math.round(latency))} {t('common.ms')}
+            <span className="flex items-baseline gap-1.5">
+              <span className="text-micro text-mute">{t('nodes.column_telegram')}</span>
+              <span className={cn('mono text-mono', DC_TONE_TEXT[dcTone(latency)])}>
+                {num(Math.round(latency))} {t('common.ms')}
+              </span>
             </span>
           )}
         </p>

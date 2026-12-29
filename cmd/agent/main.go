@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"tgwebproxy/internal/agent"
+	"tgwebproxy/internal/domain"
 	"tgwebproxy/internal/logging"
 )
 
@@ -54,7 +55,7 @@ wait for it to report healthy, and roll back to the previous binary if it does n
 			cfgPath := fs.String("config", "/etc/tproxy-server/config.json", "relay config path")
 			envPath := fs.String("mtproxy-env", "/etc/mtproxy/mtproxy.env", "mtproxy env path")
 			dropin := fs.String("dropin", "/etc/systemd/system/mtproxy.service.d/secrets.conf", "systemd drop-in path")
-			maxProfiles := fs.Int("max-profiles", 128, "relay max_profiles")
+			maxProfiles := fs.Int("max-profiles", domain.DefaultNodeProfiles, "relay max_profiles")
 
 			hostname := fs.String("hostname", "", "telemt: public hostname of the node")
 			publicIP := fs.String("public-ip", "", "telemt: public IP used for the WEB vhost")
@@ -76,7 +77,7 @@ wait for it to report healthy, and roll back to the previous binary if it does n
 
 			if *engine == agent.EngineTelemt {
 				tokenPath, err := agent.InitTelemtNode(context.Background(), agent.OSExec{}, agent.TelemtInitParams{
-					Hostname: *hostname, PublicIP: *publicIP, TLSDomain: *tlsDomain, ClassicPort: *classicPort,
+					Hostname: *hostname, PublicIP: *publicIP, TLSDomain: *tlsDomain, ClassicPort: *classicPort, MaxProfiles: *maxProfiles,
 					WebUser: *webUser, WebSecret: *webSecret, SiteSrc: *siteSrc, NoSynlimit: *noSynlimit, NoTLSEmulation: *noTLSEmulation,
 					ConfigPath: *telemtConfig, TokenPath: *telemtToken, UnitPath: *telemtUnit,
 					SiteDir: *telemtSite, DataDir: *telemtDataDir, Binary: *telemtBin, StateDir: *stateDir,

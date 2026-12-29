@@ -3,7 +3,9 @@
 import html
 import json
 import re
+import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 START = "<!-- API_ROUTES_START -->"
@@ -58,6 +60,33 @@ def replace_catalog(source, doc, lang):
     return result
 
 
+def reference_date():
+    # Keep exported source archives buildable without a Git checkout.
+    repo = Path(__file__).resolve().parents[1]
+    if not (repo / ".git").exists():
+        return None
+    paths = ["docs/api/openapi.json", "site/api/index.html", "site/en/api/index.html",
+             "scripts/api_route_labels_ru.json", "scripts/render_api_docs.py"]
+    stamp = subprocess.check_output(
+        ["git", "log", "-1", "--format=%cs", "--", *paths], cwd=repo, text=True
+    ).strip()
+    return date.fromisoformat(stamp) if stamp else None
+
+
+def update_date(source, lang, stamp):
+    if lang == "ru":
+        months = "января февраля марта апреля мая июня июля августа сентября октября ноября декабря".split()
+        label = f"Обновлено {stamp.day} {months[stamp.month - 1]} {stamp.year}"
+    else:
+        months = "January February March April May June July August September October November December".split()
+        label = f"Updated {months[stamp.month - 1]} {stamp.day}, {stamp.year}"
+    source, n_meta = re.subn(r'"dateModified": "[0-9-]+"', f'"dateModified": "{stamp}"', source)
+    source, n_header = re.subn(r'(<p class="updated">)[^<·]+ ·', rf'\g<1>{label} ·', source)
+    if n_meta != 1 or n_header != 1:
+        raise ValueError("missing or duplicate API reference dates")
+    return source
+
+
 def render(root):
     doc = json.loads((root / "api/openapi.json").read_text())
     summaries = {
@@ -69,9 +98,20 @@ def render(root):
     missing = summaries - RU_LABELS.keys()
     if missing:
         raise ValueError("missing Russian operation labels: " + ", ".join(sorted(missing)))
+    stamp = reference_date()
     for lang, rel in (("ru", "api/index.html"), ("en", "en/api/index.html")):
         path = root / rel
-        path.write_text(replace_catalog(path.read_text(), doc, lang))
+        source = replace_catalog(path.read_text(), doc, lang)
+        path.write_text(update_date(source, lang, stamp) if stamp else source)
+    if stamp:
+        sitemap = root / "sitemap.xml"
+        updated, count = re.subn(
+            r'(<loc>https://tgproxypanel\.com/(?:en/)?api/</loc>\s*<lastmod>)[0-9-]+',
+            rf'\g<1>{stamp}', sitemap.read_text(),
+        )
+        if count != 2:
+            raise ValueError("expected both API pages in sitemap")
+        sitemap.write_text(updated)
 
 
 if __name__ == "__main__":

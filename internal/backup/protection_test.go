@@ -10,8 +10,17 @@ import (
 	"tgwebproxy/internal/backup"
 )
 
+func TestExistingAgeRecipientStillEncrypts(t *testing.T) {
+	r := newRunner(t, &fakeExec{write: "sample dump"})
+	r.Protection = &backup.Protection{Recipient: "age1u86lswp3wlu46se57k5f8yfve3t27lh0hsw4wr84nw67ext8ddjqcv5740"}
+	entry, err := r.Create(t.Context(), backup.KindManual)
+	if err != nil || entry.ProtectionError != "" || !r.ProtectionStatus().Encrypted {
+		t.Fatalf("existing recipient failed: %v %s", err, entry.ProtectionError)
+	}
+}
+
 func TestEncryptedBackupRoundTrip(t *testing.T) {
-	identity, e := age.GenerateX25519Identity()
+	identity, e := age.GenerateHybridIdentity()
 	if e != nil {
 		t.Fatal(e)
 	}

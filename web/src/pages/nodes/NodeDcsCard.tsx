@@ -8,7 +8,7 @@ import { HelpButton } from '@/help';
 import { formatCompactDuration, formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-import { DC_TONE_DOT, DC_TONE_TEXT, dcLatencyOf, dcTone, routeTone } from './dcDisplay';
+import { DC_TONE_DOT, DC_TONE_TEXT, dcLatencyOf, dcTone, routeTone, staleRoute } from './dcDisplay';
 import { DASH } from './nodeDisplay';
 
 import type { DcLatency, NodeEngine, NodeHealth } from '@/api/types';
@@ -90,7 +90,7 @@ function Note({ children }: { children: string }) {
 
 /** The route to Telegram and each datacenter's latency right now. */
 export function NodeDcsCard({ engine, offline, health, error, onRetry }: NodeDcsCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const telemt = engine === 'telemt';
   const available = health ? (health.dc_data_available ?? Array.isArray(health.dcs)) : false;
   const dcs = [...(health?.dcs ?? [])].sort((a, b) => a.dc - b.dc);
@@ -107,6 +107,12 @@ export function NodeDcsCard({ engine, offline, health, error, onRetry }: NodeDcs
         <DcsSkeleton />
       ) : !available ? (
         <Note>{t('nodes.dcs_unavailable')}</Note>
+      ) : staleRoute(health) ? (
+        <Note>
+          {t('nodes.dcs_stale', {
+            ago: t('common.ago', { value: formatCompactDuration(health.upstream_last_check_age_secs ?? 0, i18n.language) }),
+          })}
+        </Note>
       ) : dcs.length === 0 ? (
         <Note>{t('nodes.dcs_empty')}</Note>
       ) : (
@@ -126,6 +132,7 @@ export function NodeDcsCard({ engine, offline, health, error, onRetry }: NodeDcs
               ))}
             </TableBody>
           </Table>
+          <p className="border-t border-hairline px-4 py-3 text-label text-mute">{t('nodes.dcs_explanation')}</p>
         </div>
       )}
     </SubSection>

@@ -30,7 +30,7 @@ type Params struct {
 
 	Engine                                          domain.Engine
 	WebUser, TLSDomain, TelemtVersion, TelemtSHA256 string
-	ClassicPort                                     int
+	ClassicPort, MaxProfiles                        int
 
 	PublicIP string
 
@@ -39,8 +39,8 @@ type Params struct {
 
 // CaddyVersion and CaddySHA256 pin the Caddy release telemt nodes install, the linux_amd64 tarball.
 const (
-	CaddyVersion = "2.11.4"
-	CaddySHA256  = "527fbf917c39189a1e3b31d34fa955601680b2d5c8055d2a87b8b9588dec7bb9"
+	CaddyVersion = "2.11.9"
+	CaddySHA256  = "5b8cb7faf8726a2028ad96a66e54e6e81e8f361bc6175e5d22bbd997cc5177fb"
 )
 
 func (Params) CaddyVersion() string { return CaddyVersion }
@@ -74,6 +74,9 @@ func Render(p Params) (string, error) {
 		return "", errors.New("site must contain index.html")
 	}
 	if p.IsTelemt() {
+		if p.MaxProfiles == 0 {
+			p.MaxProfiles = domain.DefaultNodeProfiles
+		}
 		if !reTelemtVersion.MatchString(p.TelemtVersion) {
 			return "", fmt.Errorf("telemt version %q is not a pinned release (set TELEMT_VERSION)", p.TelemtVersion)
 		}

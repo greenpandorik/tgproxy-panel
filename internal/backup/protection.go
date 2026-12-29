@@ -21,6 +21,14 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
+// ParseRecipient accepts one native public key, including existing installations' recipients.
+func ParseRecipient(value string) (age.Recipient, error) {
+	if strings.HasPrefix(value, "age1pq1") {
+		return age.ParseHybridRecipient(value)
+	}
+	return age.ParseX25519Recipient(value) //nolint:staticcheck // Existing X25519 backups must keep working until operators rotate their keys.
+}
+
 type Protection struct {
 	Recipient   string
 	UploadURL   string
@@ -84,7 +92,7 @@ func (r *Runner) protect(ctx context.Context, e Entry) error {
 		}
 		return nil
 	}
-	recipient, err := age.ParseX25519Recipient(p.Recipient)
+	recipient, err := ParseRecipient(p.Recipient)
 	if err != nil {
 		return fail(errors.New("invalid backup age recipient"))
 	}

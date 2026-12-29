@@ -64,8 +64,8 @@ describe('NodeHealthStrip', () => {
 
     expect(cell(group, 'Нагрузка')).toHaveTextContent('24% · 38%');
     expect(cell(group, 'Нагрузка')).toHaveTextContent('процессор · память');
-    expect(cell(group, 'До Telegram')).toHaveTextContent('127 мс');
-    expect(cell(group, 'До Telegram')).toHaveTextContent('5 из 5 датацентров');
+    expect(cell(group, 'Сервер → Telegram')).toHaveTextContent('127 мс');
+    expect(cell(group, 'Сервер → Telegram')).toHaveTextContent('5 из 5 датацентров');
     expect(cell(group, 'Проверка')).toHaveTextContent('12 из 12');
     expect(cell(group, 'Проверка')).toHaveTextContent('2 ч назад');
   });
@@ -84,7 +84,7 @@ describe('NodeHealthStrip', () => {
     expect(within(cell(group, 'Статус')).getByText('Есть проблемы')).toHaveClass('text-warn');
     expect(within(cell(group, 'Нагрузка')).getByText(/97%/)).toHaveClass('text-err');
     expect(within(cell(group, 'Проверка')).getByText('11 из 12')).toHaveClass('text-err');
-    expect(within(cell(group, 'До Telegram')).getByText('127 мс')).not.toHaveClass('text-ok');
+    expect(within(cell(group, 'Сервер → Telegram')).getByText('127 мс')).not.toHaveClass('text-ok');
   });
 
   it('says an offline server is not connected and shows no figures it cannot vouch for', () => {
@@ -101,6 +101,6 @@ describe('NodeHealthStrip', () => {
 
   it('has no Telegram figure on a tproxy server', () => {
     const group = strip(node({ engine: 'tproxy' }), health());
-    expect(within(group).queryByText('До Telegram')).toBeNull();
+    expect(within(group).queryByText('Сервер → Telegram')).toBeNull();
   });
 });

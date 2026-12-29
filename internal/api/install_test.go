@@ -290,6 +290,7 @@ func TestInstallScriptPerEngine(t *testing.T) {
 	})
 	for _, want := range []string{
 		"init-node --engine telemt", "TGWP_ENGINE=telemt", "TLS_DOMAIN='sni.test'", "CLASSIC_PORT='9443'",
+		"MAX_PROFILES='128'", `--max-profiles "$MAX_PROFILES"`,
 		// The node's own profile is the first telemt user.
 		"WEB_USER='default'",
 		"TELEMT_VERSION='" + config.DefaultTelemtVersion + "'", "TELEMT_SHA256='" + h.Deps.Cfg.TelemtSHA256 + "'",

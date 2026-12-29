@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Check canonical URLs, language links, crawler access and assets
         run: bash scripts/build-site.sh
       - name: Check endpoint reference renderer

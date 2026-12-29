@@ -4,12 +4,30 @@ import (
 	"encoding/base64"
 	"strings"
 	"testing"
+
+	"filippo.io/age"
 )
 
 const testTelemtSHA = "c88656514164dbae64aac68341548b95586a3898df851dad837973752e405864"
 
 func env(m map[string]string) func(string) string {
 	return func(k string) string { return m[k] }
+}
+
+func TestBackupRecipient(t *testing.T) {
+	key, err := age.GenerateHybridIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	public := key.Recipient().String()
+	if _, err := Load(baseEnv(map[string]string{"BACKUP_AGE_RECIPIENT": public})); err != nil {
+		t.Fatalf("hybrid recipient: %v", err)
+	}
+	for _, bad := range []string{"age1bad", "age1pq1bad", key.String(), public + "\n" + public} {
+		if _, err := Load(baseEnv(map[string]string{"BACKUP_AGE_RECIPIENT": bad})); err == nil {
+			t.Fatal("accepted invalid backup recipient")
+		}
+	}
 }
 
 func TestLoadRequiresDatabaseURL(t *testing.T) {
@@ -40,7 +58,7 @@ func TestLoadDefaultsAndDecodesKeys(t *testing.T) {
 	if cfg.TProxyCommit != "52a5feb7fac38f68da5afef9cedd9b3bfc8473ca" {
 		t.Fatalf("bad tproxy commit default: %s", cfg.TProxyCommit)
 	}
-	if cfg.TelemtVersion != "3.5.14" || cfg.TelemtSHA256 != testTelemtSHA {
+	if cfg.TelemtVersion != "3.5.18" || cfg.TelemtSHA256 != testTelemtSHA {
 		t.Fatalf("bad telemt pin: %s %s", cfg.TelemtVersion, cfg.TelemtSHA256)
 	}
 }

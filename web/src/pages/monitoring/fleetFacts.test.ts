@@ -22,6 +22,12 @@ function entry(id: string, cert?: number): MonitoringNode {
 }
 
 describe('worstRoute', () => {
+  it('excludes expired measurements when selecting the slowest route', () => {
+    const stale = node('Oslo', 'online', [{ dc: 1, latency_ms: 880, known: true }]);
+    if (stale.health) stale.health.upstream_last_check_age_secs = 121;
+    expect(worstRoute([stale])).toBeNull();
+  });
+
   it('finds the slowest known DC on a reachable server', () => {
     const nodes = [
       node('Amsterdam', 'online', [{ dc: 2, latency_ms: 120, known: true }]),

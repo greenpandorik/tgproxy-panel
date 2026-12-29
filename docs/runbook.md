@@ -429,7 +429,9 @@ that in mind on a small VPS.
 ### Encrypting and uploading backups
 
 The panel can encrypt every backup with an [age](https://github.com/FiloSottile/age) key and
-send the encrypted file to your HTTPS endpoint.
+send the encrypted file to your HTTPS endpoint. Version 2.18.0 accepts hybrid public keys
+(`age1pq1…`) and existing X25519 keys. For new keys use [age 1.4 or newer](https://age-encryption.org/pq-warning).
+Keep the corresponding old private keys for restoring earlier archives.
 
 1. On your computer, create a key pair: `age-keygen -o tgproxy-backup.key`. The command prints
    the public key, which starts with `age1`. The `tgproxy-backup.key` file holds the private key:
@@ -1195,6 +1197,15 @@ restart), the server is Healthy, and applies go through again.
 
 What you see: someone says Telegram hangs while connecting through the proxy, and it works for
 everyone else. The server is Healthy.
+
+For differences in latency or connectivity, compare Wi-Fi and mobile data on the same device
+and server with VPN off. Record the date, time and time zone, whether Fake-TLS connects and
+the WEB ping shown by Telegram. In Monitoring, check the Server → Telegram latency and sample
+age for that minute. This covers only the route from the server to Telegram. Subtracting the
+two readings cannot reliably measure the device-to-server delay.
+
+Include the Telegram, OS, panel, agent and Telemt versions if known. Omit IP addresses, keys,
+QR codes, connection and subscription links, and full logs from public reports.
 
 Work from the person towards the server.
 

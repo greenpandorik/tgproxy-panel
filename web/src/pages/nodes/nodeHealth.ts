@@ -2,7 +2,7 @@ import { isMetricPresent } from '@/components/common/metric';
 import { LOAD_ERR_PERCENT, LOAD_WARN_PERCENT } from '@/components/common/statTone';
 import { tallyChecks } from '@/components/web/diagnostics';
 
-import { DC_ERR_MS, dcLatencyOf } from './dcDisplay';
+import { DC_ERR_MS, dcLatencyOf, dcTone, staleRoute } from './dcDisplay';
 
 import type { ApplyStatus, DiagnosticsRun, Node, NodeCheckReport, NodeHealth } from '@/api/types';
 import type { SectionTone } from '@/components/common/CollapsibleSection';
@@ -30,7 +30,14 @@ export interface DcState {
 }
 
 export function dcState(health: NodeHealth | undefined): DcState | null {
-  if (!health || health.dc_data_available === false || !Array.isArray(health.dcs) || health.dcs.length === 0) return null;
+  if (
+    !health ||
+    health.dc_data_available === false ||
+    staleRoute(health) ||
+    !Array.isArray(health.dcs) ||
+    health.dcs.length === 0
+  )
+    return null;
   const figures = health.dcs.map(dcLatencyOf);
   const measured = figures.filter((ms): ms is number => ms !== null);
   const latency = health.effective_latency_ms;
@@ -44,8 +51,9 @@ export function dcState(health: NodeHealth | undefined): DcState | null {
 }
 
 export function dcStateTone(state: DcState): SectionTone {
-  if (!state.routeHealthy) return 'err';
-  if (state.measured < state.total || state.slow > 0) return 'warn';
+  const tone = dcTone(state.latency);
+  if (!state.routeHealthy || tone === 'err') return 'err';
+  if (tone === 'warn' || state.measured < state.total || state.slow > 0) return 'warn';
   return 'ok';
 }
 

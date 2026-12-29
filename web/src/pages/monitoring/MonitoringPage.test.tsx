@@ -89,6 +89,27 @@ describe('MonitoringPage', () => {
     mockPanel({ overview: { nodes: [NODE], series: { n1: [] } }, nodes: [server('n1', 'Amsterdam')] });
   });
 
+  it('grades fresh server latency and shows only the age of an expired reading', async () => {
+    mockPanel({
+      overview: { nodes: [NODE], series: {} },
+      nodes: [
+        server('n1', 'Amsterdam', {
+          health: health({ dc_data_available: true, effective_latency_ms: 400, upstream_last_check_age_secs: 30 }),
+        }),
+        server('n2', 'Helsinki', {
+          health: health({ dc_data_available: true, effective_latency_ms: 510, upstream_last_check_age_secs: 180 }),
+        }),
+      ],
+    });
+    renderPage('/monitoring');
+    const card = (await screen.findByRole('heading', { name: 'Amsterdam' })).closest('li') as HTMLElement;
+    expect(within(card).getByText('Server → Telegram')).toBeInTheDocument();
+    expect(within(card).getByText('400 ms')).toHaveClass('text-err');
+    expect(within(card).getByText(/checked .*30.*ago/)).toBeInTheDocument();
+    expect(screen.getByText(/Reading expired.*3.*ago/)).toBeInTheDocument();
+    expect(screen.queryByText('510 ms')).toBeNull();
+  });
+
   it('shows the fleet summary without a range that would not change it', async () => {
     renderPage('/monitoring');
 

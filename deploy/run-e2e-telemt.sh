@@ -95,8 +95,10 @@ if [[ "$ADMIN_OK" -ne 1 ]]; then
 	exit 1
 fi
 
+bash verify-panel-backup.sh
+
 log "running e2e-smoke-telemt.sh (phase 1: create the telemt node)"
-OUT="$(PANEL_URL="$PANEL_URL" ADMIN_USER="$ADMIN_USER" ADMIN_PASS="$ADMIN_PASS" ./e2e-smoke-telemt.sh | tee /dev/stderr)"
+OUT="$(PANEL_URL="$PANEL_URL" ADMIN_USER="$ADMIN_USER" ADMIN_PASS="$ADMIN_PASS" ./e2e-smoke-telemt.sh)"
 TOKEN="$(sed -n 's/^FAKENODE_INSTALL_TOKEN=//p' <<<"$OUT" | tail -n1)"
 [[ -n "$TOKEN" ]] || {
 	echo "[run-e2e-telemt] FAIL: no FAKENODE_INSTALL_TOKEN in e2e-smoke-telemt.sh output" >&2

@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { Button } from '@/components/ui/button';
 import { formatCompactAge, formatCompactDuration, formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { DC_TONE_TEXT, dcTone, nodeDcLatency } from '@/pages/nodes/dcDisplay';
+import { DC_TONE_TEXT, dcTone, nodeDcLatency, staleRoute } from '@/pages/nodes/dcDisplay';
 import { DASH, LOAD_TONE_CLASS, loadTone, nodeLoad, telemtUpdateTarget, telemtVersion } from '@/pages/nodes/nodeDisplay';
 
 import { CERT_WARN_DAYS, formatDays } from './certDisplay';
@@ -52,6 +52,9 @@ function LiveRows({ node, certExpiresAt }: { node: Node; certExpiresAt?: string 
   const num = (v: number) => formatNumber(v, i18n.language);
   const load = nodeLoad(node);
   const latency = nodeDcLatency(node);
+  const age = node.health?.upstream_last_check_age_secs;
+  const ago = age === undefined ? null : t('common.ago', { value: formatCompactDuration(age, i18n.language) });
+  const stale = node.health && node.health.dc_data_available !== false && staleRoute(node.health);
   const waiting = node.dirty_since ? formatCompactAge(node.dirty_since, i18n.language) : null;
   return (
     <>
@@ -74,10 +77,15 @@ function LiveRows({ node, certExpiresAt }: { node: Node; certExpiresAt?: string 
       ) : (
         <Row label={t('monitoring.card_ram')}>{DASH}</Row>
       )}
-      {latency !== undefined && (
+      {(latency !== undefined || stale) && (
         <Row label={t('monitoring.card_telegram')}>
-          <span className={DC_TONE_TEXT[dcTone(latency)]}>
-            {num(Math.round(latency))} {t('common.ms')}
+          <span className="flex flex-col items-end">
+            {latency !== undefined && (
+              <span className={DC_TONE_TEXT[dcTone(latency)]}>
+                {num(Math.round(latency))} {t('common.ms')}
+              </span>
+            )}
+            {ago && <span className="text-micro text-mute">{t(stale ? 'nodes.dcs_stale' : 'nodes.dcs_checked', { ago })}</span>}
           </span>
         </Row>
       )}

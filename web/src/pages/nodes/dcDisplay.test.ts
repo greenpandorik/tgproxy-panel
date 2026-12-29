@@ -108,6 +108,13 @@ describe('dcLatencyOf', () => {
 });
 
 describe('nodeDcLatency', () => {
+  it('includes the last fresh sample and excludes stale nodes from the fleet mean', () => {
+    const fresh = node('online', health({ effective_latency_ms: 150, upstream_last_check_age_secs: 120 }));
+    const stale = node('online', health({ effective_latency_ms: 500, upstream_last_check_age_secs: 121 }));
+    expect(nodeDcLatency(stale)).toBeUndefined();
+    expect(meanDcLatency([fresh, stale])).toBe(150);
+  });
+
   it('reads the effective latency of a reporting node', () => {
     expect(nodeDcLatency(node('online', health({ dc_data_available: true, effective_latency_ms: 42.4 })))).toBe(42.4);
     expect(nodeDcLatency(node('degraded', health({ dc_data_available: true, effective_latency_ms: 42.4 })))).toBe(42.4);

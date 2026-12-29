@@ -36,7 +36,7 @@
       "url": "https://tgproxypanel.com/api/",
       "mainEntityOfPage": "https://tgproxypanel.com/api/",
       "inLanguage": "ru",
-      "dateModified": "2026-10-08",
+      "dateModified": "2026-12-29",
       "isAccessibleForFree": true,
       "isPartOf": {
         "@id": "https://tgproxypanel.com/#website"
@@ -83,11 +83,12 @@
 </header>
 <main class="wrap guide api-guide" id="article">
 <nav class="breadcrumbs" aria-label="Путь страницы"><a href="/">Главная</a><span aria-hidden="true">/</span><span>Документация API</span></nav>
-<div class="guide-header"><h1>API TGProxy Panel: токены, права и примеры</h1><p class="lead">Автоматизация своей TGProxy Panel через персональные Bearer-токены: права, примеры curl и Python, пагинация, ошибки и спецификация OpenAPI.</p><p class="updated">Обновлено 8 октября 2026 · Документация открытого проекта</p></div>
+<div class="guide-header"><h1>API TGProxy Panel: токены, права и примеры</h1><p class="lead">Автоматизация своей TGProxy Panel через персональные Bearer-токены: права, примеры curl и Python, пагинация, ошибки и спецификация OpenAPI.</p><p class="updated">Обновлено 29 декабря 2026 · Документация открытого проекта</p></div>
 <div class="guide-layout">
 <nav class="toc" aria-label="Содержание"><p>Содержание</p><a href="#authentication">Авторизация</a><a href="#scopes">Права доступа</a><a href="#curl">Примеры curl</a><a href="#python">Пример Python</a><a href="#pagination">Списки и фильтры</a><a href="#jobs">Применение изменений</a><a href="#errors">Ошибки</a><a href="#routes">Каталог методов</a></nav>
 <article class="guide-body" aria-label="Документация API">
 <p>API управления позволяет автоматизировать свою панель через скрипты, ботов и интеграции. Пользователи в API называются ключами: раздел «Пользователи» соответствует <code>/api/v1/keys</code>.</p>
+<p>Историю онлайна общего пользователя возвращает <code>GET /api/v1/keys/{id}/presence</code>. Нужное право указано в списке методов ниже.</p>
 <section id="authentication"><h2>Создайте персональный API-токен</h2>
 <p>Войдите в свою панель и откройте «Настройки» → «API-токены». Укажите имя, срок действия и права, необходимые интеграции. Срок по умолчанию — 30 дней; можно выбрать целое число от 1 до 365 дней. У каждой учётной записи может быть до 50 действующих токенов. Наблюдатели могут создавать токены только для чтения.</p>
 <p>Скопируйте секрет <code>tgwp_…</code> до закрытия окна создания: он показывается только один раз. Панель хранит его хеш SHA-256 и открытый префикс, поэтому восстановить секрет из списка токенов нельзя. Храните его в хранилище секретов интеграции или переменной окружения; не добавляйте в исходный код, логи и общедоступные снимки экрана.</p>

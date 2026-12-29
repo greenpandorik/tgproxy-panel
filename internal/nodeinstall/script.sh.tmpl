@@ -15,6 +15,7 @@ WEB_SECRET={{sq .Secret}}
 PANEL_PUBLIC_IP={{sq .PublicIP}}
 {{if .IsTelemt}}WEB_USER={{sq .WebUser}}
 TLS_DOMAIN={{sq .TLSDomain}}
+MAX_PROFILES={{sq (printf "%d" .MaxProfiles)}}
 CLASSIC_PORT={{sq (printf "%d" .ClassicPort)}}
 TELEMT_VERSION={{sq .TelemtVersion}}
 TELEMT_SHA256={{sq .TelemtSHA256}}
@@ -573,7 +574,7 @@ mv -f /usr/local/bin/tgwp-agent.new /usr/local/bin/tgwp-agent
 ok "tgwp-agent $(/usr/local/bin/tgwp-agent version) downloaded and verified"
 
 {{if .IsTelemt}}/usr/local/bin/tgwp-agent init-node --engine telemt --hostname "$NODE_HOSTNAME" --public-ip "$PUBLIC_IP" \
-  --tls-domain "$TLS_DOMAIN" --classic-port "$CLASSIC_PORT" --web-user "$WEB_USER" --web-secret "$WEB_SECRET" \
+  --tls-domain "$TLS_DOMAIN" --classic-port "$CLASSIC_PORT" --max-profiles "$MAX_PROFILES" --web-user "$WEB_USER" --web-secret "$WEB_SECRET" \
   --site-dir "$SITE_DIR"
 ok "/etc/telemt/telemt.toml, the control-API token and the decoy site written (init-node)"
 systemctl daemon-reload

@@ -204,6 +204,14 @@ keepalive (45 и 15 секунд, 3 попытки), чтобы мёртвые �
 
 ### Обновление серверов
 
+В панели 2.18.0 закреплён [Telemt 3.5.18](https://github.com/telemt/telemt/releases/tag/3.5.18).
+На новые серверы с Telemt установщик ставит [Caddy 2.11.9](https://github.com/caddyserver/caddy/releases/tag/v2.11.9).
+До первого запуска агент резервирует место для выбранного числа ключей и одного служебного профиля.
+Повышение лимита на существующем сервере по-прежнему может потребовать перезапуска.
+[На тестовом стенде](https://github.com/greenpandorik/tgproxy-panel/actions/runs/52607775470)
+при переходе на 3.5.14 и обратно на 3.5.18 период квоты сохранился. Перед массовым обновлением
+проверьте один сервер.
+
 Какой telemt должен стоять на серверах, решает панель: пара `TELEMT_VERSION` и
 `TELEMT_SHA256_X86_64` в её `.env`. Команда `sudo /opt/tgproxy-panel/install.sh --update`
 переводит эту пару на значения из нового релиза панели. Серверы остаются на прежней версии, пока
@@ -990,7 +998,7 @@ curl -fsSL https://panel.example.com/api/v1/install/<token>.sh | sudo bash
 | `NODE_DRIVER` | `gateway` | `gateway` для настоящих серверов, `mock` для демо и тестов |
 | `METRICS_TOKEN` | нет | Защищает `/metrics`. Обязательна при `gateway` |
 | `TPROXY_COMMIT` | `52a5feb7fac38f68da5afef9cedd9b3bfc8473ca` | Коммит `tproxy-server` для новых серверов с tproxy, от 7 до 40 шестнадцатеричных символов в нижнем регистре |
-| `TELEMT_VERSION` | `3.5.14` | Релиз telemt для серверов с telemt, вида `3.5.7` |
+| `TELEMT_VERSION` | `3.5.18` | Релиз telemt для серверов с telemt, вида `3.5.7` |
 | `TELEMT_SHA256_X86_64` | нет, заполнена в `.env.example` | sha256 файла `telemt-x86_64-linux-gnu.tar.gz` этого релиза. Обязательна при `gateway`. Меняйте вместе с `TELEMT_VERSION` |
 | `FEATURE_TOTP` | `true` | `false` прячет двухфакторный вход |
 | `TRUST_FORWARDED_FOR` | `true` | Брать IP человека из заголовка `X-Forwarded-For`. Нужно, когда перед панелью стоит Caddy, он переписывает этот заголовок. В локальном режиме без Caddy установщик ставит `false`, иначе ограничение попыток входа можно обойти подделкой заголовка |
@@ -1004,7 +1012,7 @@ curl -fsSL https://panel.example.com/api/v1/install/<token>.sh | sudo bash
 | `PROBE_LOCATIONS` | нет | Имена мест внешних проверок через запятую или пробел: буквы, цифры, `_` и `-` |
 | `ALERT_WEBHOOK_URL` | нет | HTTPS-адрес для оповещений, без логина, параметров запроса и фрагмента |
 | `ALERT_WEBHOOK_SECRET` | нет | Секрет HMAC для вебхука, не короче 32 символов |
-| `BACKUP_AGE_RECIPIENT` | нет | Публичный ключ age X25519, на него шифруется каждая копия |
+| `BACKUP_AGE_RECIPIENT` | нет | Один публичный ключ age для шифрования копий (гибридный или имеющийся X25519) |
 | `BACKUP_UPLOAD_URL` | нет | HTTPS-адрес, принимающий `PUT /<имя>.dump.age`. Нужна `BACKUP_AGE_RECIPIENT` |
 | `BACKUP_UPLOAD_TOKEN` | нет | Необязательный bearer-токен для выгрузки |
 | `BACKUP_VERIFY` | `false` | `true` восстанавливает каждую новую копию во временную базу для проверки. Роли базы нужно право `CREATEDB` |

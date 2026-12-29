@@ -50,6 +50,7 @@ type TelemtInitParams struct {
 	Hostname       string // public FQDN served by Caddy and used as the WEB vhost
 	PublicIP       string // concrete public IP; telemt needs it for web.vhosts.public_addr
 	TLSDomain      string // Fake-TLS SNI, normally the node's own hostname
+	MaxProfiles    int    // node key cap, excluding the service profile
 	ClassicPort    int    // Fake-TLS listener port
 	WebUser        string // initial telemt user (the node's own service key)
 	WebSecret      string // 32 hex chars
@@ -91,6 +92,9 @@ func (p *TelemtInitParams) withDefaults() {
 	if p.StateDir == "" {
 		p.StateDir = DefaultStateDir
 	}
+	if p.MaxProfiles == 0 {
+		p.MaxProfiles = domain.DefaultNodeProfiles
+	}
 	if p.TLSDomain == "" {
 		p.TLSDomain = p.Hostname
 	}
@@ -110,6 +114,9 @@ func validHostname(h string) bool {
 }
 
 func (p TelemtInitParams) validate() error {
+	if p.MaxProfiles < 1 || p.MaxProfiles > domain.MaxNodeProfiles {
+		return fmt.Errorf("max profiles %d out of range", p.MaxProfiles)
+	}
 	if !validHostname(p.Hostname) {
 		return fmt.Errorf("invalid hostname %q", p.Hostname)
 	}
@@ -190,6 +197,8 @@ enabled = true
 carriers = {{if .CarriersDisabled}}false{{else}}[{{range $i, $c := .Carriers}}{{if $i}}, {{end}}{{q $c}}{{end}}]{{end}}
 carrier_learning = {{.CarrierLearning}}
 carrier_negotiation_aggressiveness = {{q .Aggressiveness}}
+[web.limits]
+max_profiles = {{.MaxProfiles}}
 [web.timeouts]
 carrier_negotiation_deadlines_secs = [{{range $i, $d := .NegotiationDeadlines}}{{if $i}}, {{end}}{{$d}}{{end}}]
 carrier_health_secs = {{.CarrierHealthSecs}}
@@ -255,7 +264,8 @@ func RenderTelemtConfig(p TelemtInitParams, apiToken string) ([]byte, error) {
 		synlimit = ""
 	}
 	data := map[string]any{
-		"Synlimit": synlimit, "NoTLSEmulation": p.NoTLSEmulation,
+		"MaxProfiles": max(domain.TelemtDefaultMaxProfiles, domain.WebMaxProfiles(p.MaxProfiles)),
+		"Synlimit":    synlimit, "NoTLSEmulation": p.NoTLSEmulation,
 		"Hostname": p.Hostname, "ClassicPort": p.ClassicPort, "TLSDomain": p.TLSDomain,
 		"WebUser": p.WebUser, "WebSecret": p.WebSecret, "PublicAddr": p.publicAddr(),
 		"SiteDir": p.SiteDir, "APIToken": apiToken,

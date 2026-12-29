@@ -123,7 +123,7 @@ func TestRenderTelemtBranch(t *testing.T) {
 		"install -o root -g root -m 0755 \"$TELEMT_SRC\" /usr/local/bin/telemt",
 		// init-node contract (Task 40): every value passed as one quoted word.
 		`init-node --engine telemt --hostname "$NODE_HOSTNAME" --public-ip "$PUBLIC_IP"`,
-		`--tls-domain "$TLS_DOMAIN" --classic-port "$CLASSIC_PORT" --web-user "$WEB_USER" --web-secret "$WEB_SECRET"`,
+		`--tls-domain "$TLS_DOMAIN" --classic-port "$CLASSIC_PORT" --max-profiles "$MAX_PROFILES" --web-user "$WEB_USER" --web-secret "$WEB_SECRET"`,
 		`--site-dir "$SITE_DIR"`,
 		"TLS_DOMAIN='sni.test'", "CLASSIC_PORT='8443'", "WEB_USER='default'",
 		// Public IP detection and its IPv4 guard.

@@ -2,4 +2,4 @@
 package version
 
 // Version is the panel version, overridable at link time.
-var Version = "2.17.6"
+var Version = "2.18.0"

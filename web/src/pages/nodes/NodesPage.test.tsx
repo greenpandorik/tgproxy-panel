@@ -21,7 +21,9 @@ vi.mock('@/api/nodes', async (importOriginal) => ({
   useNodes: vi.fn(),
   useFleetRollouts: vi.fn(),
 }));
-vi.mock('./CreateNodeDialog', () => ({ CreateNodeDialog: () => null }));
+vi.mock('./CreateNodeDialog', () => ({
+  CreateNodeDialog: ({ open }: { open: boolean }) => (open ? <div role="dialog" aria-label="Create" /> : null),
+}));
 
 function wrap(node: ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -92,6 +94,44 @@ beforeEach(() => {
   vi.mocked(useFleetRollouts).mockReturnValue({ data: { items: [], version: '3.5.9' } } as unknown as ReturnType<
     typeof useFleetRollouts
   >);
+});
+
+describe('First server', () => {
+  beforeEach(() => {
+    setLang('en');
+    vi.mocked(useNodes).mockReturnValue({ data: { items: [], total: 0 }, isLoading: false } as unknown as ReturnType<
+      typeof useNodes
+    >);
+  });
+
+  it('opens the wizard from a single action', async () => {
+    vi.mocked(useAuth).mockReturnValue({ isWriter: true } as ReturnType<typeof useAuth>);
+    render(wrap(<NodesPage />));
+    await userEvent.click(screen.getByRole('button', { name: 'Add server' }));
+    expect(screen.getByRole('dialog', { name: 'Create' })).toBeInTheDocument();
+  });
+
+  it('does not open the wizard from a shared link for a viewer', () => {
+    vi.mocked(useAuth).mockReturnValue({ isWriter: false } as ReturnType<typeof useAuth>);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/nodes?create=1']}>
+          <NodesPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(/owner or administrator/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add server' })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows an error when the list cannot be loaded', () => {
+    vi.mocked(useAuth).mockReturnValue({ isWriter: true } as ReturnType<typeof useAuth>);
+    vi.mocked(useNodes).mockReturnValue({ isError: true } as ReturnType<typeof useNodes>);
+    render(wrap(<NodesPage />));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('No servers yet')).toBeNull();
+  });
 });
 
 describe('NodesPage load columns', () => {
@@ -311,11 +351,12 @@ describe('NodesPage sorting', () => {
     await userEvent.click(button);
     expect(header).toHaveAttribute('aria-sort', 'descending');
     expect(screen.queryByRole('button', { name: /^Move/ })).toBeNull();
-    expect(screen.getAllByRole('row').slice(1).map((r) => r.textContent)).toEqual([
-      expect.stringContaining('bravo'),
-      expect.stringContaining('charlie'),
-      expect.stringContaining('alpha'),
-    ]);
+    expect(
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((r) => r.textContent),
+    ).toEqual([expect.stringContaining('bravo'), expect.stringContaining('charlie'), expect.stringContaining('alpha')]);
 
     await userEvent.click(button);
     expect(header).toHaveAttribute('aria-sort', 'ascending');

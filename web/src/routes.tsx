@@ -4,18 +4,9 @@ import type { RouteObject } from 'react-router-dom';
 
 import { RequireAuth } from '@/auth/RequireAuth';
 import { AppShell } from '@/components/shell/AppShell';
-import { DashboardPage } from '@/pages/DashboardPage';
 import { LoginPage } from '@/pages/LoginPage';
-import { AuditPage } from '@/pages/audit/AuditPage';
-import { MonitoringPage } from '@/pages/monitoring/MonitoringPage';
-import { NodeDetailPage } from '@/pages/nodes/NodeDetailPage';
-import { NodesPage } from '@/pages/nodes/NodesPage';
-import { SettingsPage } from '@/pages/settings/SettingsPage';
-import { SiteTemplatesPage } from '@/pages/sites/SiteTemplatesPage';
-import { SubscriptionSettingsPage } from '@/pages/subscription/SubscriptionSettingsPage';
-import { UsersPage } from '@/pages/users/UsersPage';
 import { KeysRedirect } from '@/pages/users/KeysRedirect';
-import { TemplateEditorPage } from '@/pages/sites/TemplateEditorPage';
+import * as Pages from '@/pages/lazy';
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
@@ -27,19 +18,19 @@ export const routes: RouteObject[] = [
       </RequireAuth>
     ),
     children: [
-      { index: true, element: <DashboardPage /> },
-      { path: 'nodes', element: <NodesPage /> },
-      { path: 'nodes/:id', element: <NodeDetailPage /> },
-      { path: 'users', element: <UsersPage /> },
+      { index: true, element: <Pages.DashboardPage /> },
+      { path: 'nodes', element: <Pages.NodesPage /> },
+      { path: 'nodes/:id', element: <Pages.NodeDetailPage /> },
+      { path: 'users', element: <Pages.UsersPage /> },
       { path: 'keys', element: <KeysRedirect /> },
-      { path: 'subscription', element: <SubscriptionSettingsPage /> },
+      { path: 'subscription', element: <Pages.SubscriptionSettingsPage /> },
       { path: 'subscription/service', element: <Navigate to="/subscription?section=service" replace /> },
-      { path: 'sites', element: <SiteTemplatesPage /> },
-      { path: 'sites/new', element: <TemplateEditorPage /> },
-      { path: 'sites/:id', element: <TemplateEditorPage /> },
-      { path: 'monitoring', element: <MonitoringPage /> },
-      { path: 'audit', element: <AuditPage /> },
-      { path: 'settings', element: <SettingsPage /> },
+      { path: 'sites', element: <Pages.SiteTemplatesPage /> },
+      { path: 'sites/new', element: <Pages.TemplateEditorPage /> },
+      { path: 'sites/:id', element: <Pages.TemplateEditorPage /> },
+      { path: 'monitoring', element: <Pages.MonitoringPage /> },
+      { path: 'audit', element: <Pages.AuditPage /> },
+      { path: 'settings', element: <Pages.SettingsPage /> },
     ],
   },
 ];
