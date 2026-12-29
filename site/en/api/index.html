@@ -36,7 +36,7 @@
       "url": "https://tgproxypanel.com/en/api/",
       "mainEntityOfPage": "https://tgproxypanel.com/en/api/",
       "inLanguage": "en",
-      "dateModified": "2026-10-08",
+      "dateModified": "2026-12-29",
       "isAccessibleForFree": true,
       "isPartOf": {
         "@id": "https://tgproxypanel.com/#website"
@@ -83,11 +83,12 @@
 </header>
 <main class="wrap guide api-guide" id="article">
 <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/en/">Home</a><span aria-hidden="true">/</span><span>API documentation</span></nav>
-<div class="guide-header"><h1>TGProxy Panel API: tokens, scopes and examples</h1><p class="lead">Automate your own TGProxy Panel with personal Bearer tokens: permissions, curl and Python examples, pagination, errors and downloadable OpenAPI.</p><p class="updated">Updated October 8, 2026 · Open-source project documentation</p></div>
+<div class="guide-header"><h1>TGProxy Panel API: tokens, scopes and examples</h1><p class="lead">Automate your own TGProxy Panel with personal Bearer tokens: permissions, curl and Python examples, pagination, errors and downloadable OpenAPI.</p><p class="updated">Updated December 29, 2026 · Open-source project documentation</p></div>
 <div class="guide-layout">
 <nav class="toc" aria-label="Contents"><p>Contents</p><a href="#authentication">Authentication</a><a href="#scopes">Permissions</a><a href="#curl">curl examples</a><a href="#python">Python example</a><a href="#pagination">Lists and filters</a><a href="#jobs">Applying changes</a><a href="#errors">Errors</a><a href="#routes">Endpoint catalog</a></nav>
 <article class="guide-body" aria-label="API documentation">
 <p>Use the management API to automate your own panel from scripts, bots and integrations. Users are called keys in the API: the Users screen corresponds to <code>/api/v1/keys</code>.</p>
+<p>Use <code>GET /api/v1/keys/{id}/presence</code> for a shared user’s online history. See the endpoint list below for the required permission.</p>
 <section id="authentication"><h2>Create a personal API token</h2>
 <p>Sign in to your panel and open Settings → API tokens. Choose a name, an expiry and the permissions your integration needs. The default duration is 30 days; you can choose an integer from 1 to 365 days. Each account can have up to 50 active tokens. Viewers can create read-only tokens.</p>
 <p>Copy the <code>tgwp_…</code> secret before closing the creation dialog: it appears only once. The panel stores its SHA-256 digest and a public prefix, so the token list cannot recover it. Store the secret in your integration’s secret manager or environment; avoid source code, logs and shared screenshots.</p>

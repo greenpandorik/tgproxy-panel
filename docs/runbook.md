@@ -1196,6 +1196,15 @@ restart), the server is Healthy, and applies go through again.
 What you see: someone says Telegram hangs while connecting through the proxy, and it works for
 everyone else. The server is Healthy.
 
+For differences in latency or connectivity, compare Wi-Fi and mobile data on the same device
+and server with VPN off. Record the date, time and time zone, whether Fake-TLS connects and
+the WEB ping shown by Telegram. In Monitoring, check the Server → Telegram latency and sample
+age for that minute. This covers only the route from the server to Telegram. Subtracting the
+two readings cannot reliably measure the device-to-server delay.
+
+Include the Telegram, OS, panel, agent and Telemt versions if known. Omit IP addresses, keys,
+QR codes, connection and subscription links, and full logs from public reports.
+
 Work from the person towards the server.
 
 1. Find the person under Users and look at their state:

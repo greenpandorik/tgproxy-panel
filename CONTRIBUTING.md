@@ -111,8 +111,8 @@ These need Docker and take a few minutes. Each one cleans up after itself.
 3. Open a pull request against `main`. Say what you changed and how you tested it. For a UI
    change, add a screenshot.
 
-CI runs three jobs: Go (build, formatting, tests with `-race` on PostgreSQL 16, lint), Web
-(types, lint, tests, translations, build) and the Docker image build. The project has one
+Four CI jobs cover Go (build, formatting, tests with `-race` on PostgreSQL 16, lint), Web
+(types, lint, tests, translations, build), the Docker image build and the public site (including API docs). The project has one
 maintainer, who reads every pull request. A change is merged once CI passes and the maintainer
 approves it. Write commit messages in plain words that say what changed.
 

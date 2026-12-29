@@ -1,0 +1,35 @@
+name: Подключение и задержка
+description: Telegram не подключается или показывает высокий пинг.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Сравните сети на одном устройстве с одним сервером. Перед публикацией удалите IP-адреса,
+        ссылки, ключи и имена пользователей. Не прикладывайте QR-коды и полные логи.
+  - type: textarea
+    id: symptoms
+    attributes:
+      label: Что происходит и с какого момента?
+      description: Укажите режим подключения и частоту проблемы.
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Устройство, версия ОС и Telegram
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Версии панели, агента и Telemt, если известны
+  - type: textarea
+    id: comparison
+    attributes:
+      label: Замеры без VPN
+      description: По возможности заполните обе строки. Пинг в приложении и замер с сервера охватывают разные участки пути.
+      value: |
+        | Сеть | Дата, время, часовой пояс | Fake-TLS подключается | WEB в Telegram, мс | Сервер → Telegram, мс и возраст замера |
+        | --- | --- | --- | --- | --- |
+        | Wi-Fi | | | | |
+        | Мобильная | | | | |

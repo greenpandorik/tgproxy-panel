@@ -39,6 +39,11 @@ The Monitoring page has three tabs:
 - "WEB transport" shows which WEB carriers clients chose on all telemt servers over the last
   24 hours, plus counters of failures, rejected attempts, evicted sessions and bridge recoveries.
 
+“Server → Telegram” measures the server's route to Telegram. The app also sees the device's
+connection. For the effective latency, both the card and diagnostics warn at 150 ms and show
+an error at 400 ms. High latency alone does not mean the server is offline. Samples older than
+120 seconds are excluded from live figures, the fleet mean and the slowest route.
+
 Servers appear in one order across the panel. Owners and admins change it by dragging a card
 or a row by its handle, here, on Overview or on the Servers page. The Prometheus snippet that
 used to be under Monitoring is now in Settings → Integrations, which also

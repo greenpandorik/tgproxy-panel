@@ -1,8 +1,9 @@
 """Regression checks for the generated endpoint reference (stdlib only)."""
 import copy
 import unittest
+from datetime import date
 
-from render_api_docs import route_rows, replace_catalog
+from render_api_docs import route_rows, replace_catalog, update_date
 
 
 class APIDocsTest(unittest.TestCase):
@@ -19,6 +20,15 @@ class APIDocsTest(unittest.TestCase):
                 }
             },
         }
+
+    def test_reference_dates_match_the_catalog_in_both_languages(self):
+        old = '"dateModified": "2026-10-08" <p class="updated">Updated October 8, 2026 · API</p>'
+        for lang, label in (("ru", "Обновлено 5 января 2027"), ("en", "Updated January 5, 2027")):
+            page = update_date(old, lang, date(2027, 1, 5))
+            self.assertIn('"dateModified": "2027-01-05"', page)
+            self.assertIn(f'<p class="updated">{label} · API</p>', page)
+        with self.assertRaises(ValueError):
+            update_date(old + old, "en", date(2027, 1, 5))
 
     def test_renders_all_routes_and_escapes_html(self):
         rows = route_rows(self.doc, "en")
