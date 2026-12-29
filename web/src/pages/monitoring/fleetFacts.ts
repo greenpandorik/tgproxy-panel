@@ -1,5 +1,5 @@
 import { isMetricPresent } from '@/components/common/metric';
-import { dcLatencyOf } from '@/pages/nodes/dcDisplay';
+import { dcLatencyOf, staleRoute } from '@/pages/nodes/dcDisplay';
 
 import type { MonitoringNode, MonitoringPoint, Node } from '@/api/types';
 
@@ -9,7 +9,7 @@ const DAY_MS = 86_400_000;
 export function worstRoute(nodes: Node[]): { ms: number; node: string; dc: number } | null {
   let worst: { ms: number; node: string; dc: number } | null = null;
   for (const node of nodes) {
-    if (node.status === 'offline' || !node.health || node.health.dc_data_available === false) continue;
+    if (node.status === 'offline' || !node.health || node.health.dc_data_available === false || staleRoute(node.health)) continue;
     for (const dc of node.health.dcs ?? []) {
       const ms = dcLatencyOf(dc);
       if (ms !== null && (!worst || ms > worst.ms)) worst = { ms, node: node.name, dc: dc.dc };

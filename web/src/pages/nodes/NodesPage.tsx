@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Plus, RefreshCw, Server } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Plus, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -7,7 +7,8 @@ import { useFleetRollouts, useNodes } from '@/api/nodes';
 import { useUpdateStatus } from '@/api/updates';
 import { useAuth } from '@/auth/AuthProvider';
 import { DataTableSkeleton } from '@/components/common/DataTable';
-import { EmptyState } from '@/components/common/EmptyState';
+import { ErrorState } from '@/components/common/ErrorState';
+import { NoServers } from './NoServers';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Panel } from '@/components/common/Panel';
 import { RowChevron } from '@/components/common/RowChevron';
@@ -267,12 +268,18 @@ export function NodesPage() {
     setParams(p, { replace: true });
   };
   const { isWriter } = useAuth();
-  const { data, isLoading } = useNodes();
+  const { data, isLoading, isError, refetch } = useNodes();
   const rollouts = useFleetRollouts();
   const updateStatus = useUpdateStatus();
   const narrow = useMediaQuery('(max-width: 767.98px)');
 
-  const [createOpen, setCreateOpen] = useState(false);
+  const createOpen = isWriter && params.get('create') === '1';
+  const setCreateOpen = (open: boolean) => {
+    const next = new URLSearchParams(params);
+    if (open) next.set('create', '1');
+    else next.delete('create');
+    setParams(next, { replace: true });
+  };
   const [updateOpen, setUpdateOpen] = useState(false);
   const [installResult, setInstallResult] = useState<InstallResult | null>(null);
 
@@ -289,7 +296,7 @@ export function NodesPage() {
   };
 
   const addButton = isWriter && (
-    <Button type="button" onClick={() => setCreateOpen(true)}>
+    <Button className="server-add" type="button" onClick={() => setCreateOpen(true)}>
       <Plus />
       {t('nodes.add')}
     </Button>
@@ -310,7 +317,7 @@ export function NodesPage() {
                   {t('nodes.fleet_open')}
                 </Button>
               )}
-              {addButton}
+              {nodes.length > 0 && addButton}
             </>
           }
         />
@@ -318,13 +325,10 @@ export function NodesPage() {
         {shownRollout && <FleetRolloutStatus rollout={shownRollout} nodes={nodes} writer={isWriter} />}
         {isLoading ? (
           <DataTableSkeleton columns={isWriter ? 7 : 6} rows={4} />
+        ) : isError && !data ? (
+          <ErrorState message={t('common.error_generic')} retryLabel={t('common.refresh')} onRetry={() => void refetch()} />
         ) : nodes.length === 0 ? (
-          <EmptyState
-            icon={Server}
-            title={t('nodes.empty_title')}
-            description={t('nodes.empty_description')}
-            action={addButton}
-          />
+          <NoServers onAdd={() => setCreateOpen(true)} />
         ) : (
           <ServerOrderList servers={nodes}>
             {narrow && nodes.length > 1 && (
@@ -400,7 +404,7 @@ export function NodesPage() {
         )}
       </div>
 
-      <CreateNodeDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={handleCreated} />
+      {isWriter && <CreateNodeDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={handleCreated} />}
       {isWriter && telemt && <FleetUpdateDialog open={updateOpen} onOpenChange={setUpdateOpen} nodes={nodes} />}
 
       {installResult && (

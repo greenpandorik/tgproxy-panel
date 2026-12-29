@@ -28,8 +28,12 @@ const DefaultTimeout = 20 * time.Second
 // certWarnDays is how close to expiry a certificate has to be to degrade the run.
 const certWarnDays = 14
 
-// latencyWarnMs is the upstream latency above which Telegram reachability is only a warning.
-const latencyWarnMs = 1000
+// Keep the diagnostic grades in sync with web/src/pages/nodes/dcDisplay.ts.
+const (
+	latencyWarnMs      = 150
+	latencyErrorMs     = 400
+	upstreamMaxAgeSecs = 120
+)
 
 // Target is the node a pass runs against.
 type Target struct {
@@ -667,7 +671,7 @@ func telegramGroup(n nodeFacts) domain.DiagnosticGroup {
 
 	h := n.health
 	age := strconv.FormatInt(h.UpstreamLastCheckAgeSecs, 10) + "s ago"
-	if h.UpstreamLastCheckAgeSecs > 120 {
+	if h.UpstreamLastCheckAgeSecs > upstreamMaxAgeSecs {
 		g.add(na("upstream_health", "upstream reading is stale: "+age))
 	} else if h.UpstreamHealthy {
 		g.add(ok("upstream_health", "healthy", "telemt's route to Telegram is healthy, last checked "+age))
@@ -676,12 +680,16 @@ func telegramGroup(n nodeFacts) domain.DiagnosticGroup {
 	}
 
 	switch {
+	case h.UpstreamLastCheckAgeSecs > upstreamMaxAgeSecs:
+		g.add(na("upstream_latency", "last server-to-Telegram reading was "+age))
 	case h.EffectiveLatencyMs <= 0:
 		g.add(na("upstream_latency", "telemt has not measured a latency yet"))
-	case h.EffectiveLatencyMs > latencyWarnMs:
-		g.add(warn("upstream_latency", formatMs(h.EffectiveLatencyMs), "the route to Telegram is slow"))
+	case h.EffectiveLatencyMs >= latencyErrorMs:
+		g.add(fail("upstream_latency", formatMs(h.EffectiveLatencyMs), "very high server-to-Telegram latency, last checked "+age))
+	case h.EffectiveLatencyMs >= latencyWarnMs:
+		g.add(warn("upstream_latency", formatMs(h.EffectiveLatencyMs), "high server-to-Telegram latency, last checked "+age))
 	default:
-		g.add(ok("upstream_latency", formatMs(h.EffectiveLatencyMs), "the route to Telegram is responsive"))
+		g.add(ok("upstream_latency", formatMs(h.EffectiveLatencyMs), "normal server-to-Telegram latency, last checked "+age))
 	}
 
 	known := 0

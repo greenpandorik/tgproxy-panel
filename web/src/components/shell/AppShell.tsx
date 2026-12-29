@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router-dom';
 
@@ -65,7 +65,15 @@ export function AppShell() {
           */}
           <main ref={mainRef} id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto px-4 pt-1 pb-6 sm:px-6">
             <div className="flex w-full flex-col gap-6">
-              <Outlet />
+              <Suspense
+                fallback={
+                  <p role="status" className="py-6 text-body text-mute">
+                    {t('common.state.loading')}
+                  </p>
+                }
+              >
+                <Outlet />
+              </Suspense>
             </div>
           </main>
         </div>

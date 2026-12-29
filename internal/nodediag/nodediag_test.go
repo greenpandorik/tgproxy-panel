@@ -115,6 +115,33 @@ func telemtTarget() Target {
 	}
 }
 
+func TestUpstreamLatencyGradesAndFreshness(t *testing.T) {
+	for _, tc := range []struct {
+		ms   float64
+		age  int64
+		want domain.CheckStatus
+	}{
+		{0, 0, domain.CheckNotAvailable},
+		{149.9, 0, domain.CheckOK},
+		{150, 120, domain.CheckWarn},
+		{399.9, 0, domain.CheckWarn},
+		{400, 0, domain.CheckFail},
+		{1001, 120, domain.CheckFail},
+		{500, 121, domain.CheckNotAvailable},
+		{40, 180, domain.CheckNotAvailable},
+	} {
+		h := healthyHealth()
+		h.EffectiveLatencyMs = tc.ms
+		h.UpstreamLastCheckAgeSecs = tc.age
+		g := telegramGroup(nodeFacts{configured: true, online: true, health: h})
+		run := domain.DiagnosticsRun{Groups: []domain.DiagnosticGroup{g}}
+		c := checkIn(t, run, domain.GroupTelegram, "upstream_latency")
+		if c.Status != tc.want {
+			t.Errorf("%v ms at age %ds: got %s, want %s", tc.ms, tc.age, c.Status, tc.want)
+		}
+	}
+}
+
 func checkIn(t *testing.T, run domain.DiagnosticsRun, group, key string) domain.DiagnosticCheck {
 	t.Helper()
 	for _, g := range run.Groups {

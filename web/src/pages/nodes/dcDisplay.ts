@@ -1,4 +1,4 @@
-import type { DcLatency, Node, SeriesPoint } from '@/api/types';
+import type { DcLatency, Node, NodeHealth, SeriesPoint } from '@/api/types';
 import type { StatTone } from '@/components/common/statTone';
 
 /** Below this a DC is quiet: the round trip is not what a user would notice. */
@@ -46,10 +46,17 @@ export function dcLatencyOf(d: Pick<DcLatency, 'latency_ms' | 'known'>): number 
   return d.latency_ms;
 }
 
+// The same freshness window as the server-side Telegram diagnostic.
+export const UPSTREAM_MAX_AGE_SECS = 120;
+
+export function staleRoute(health: NodeHealth): boolean {
+  return (health.upstream_last_check_age_secs ?? 0) > UPSTREAM_MAX_AGE_SECS;
+}
+
 export function nodeDcLatency(node: Pick<Node, 'status' | 'health'>): number | undefined {
   const health = node.health;
   if (!health || node.status === 'offline') return undefined;
-  if (health.dc_data_available === false) return undefined;
+  if (health.dc_data_available === false || staleRoute(health)) return undefined;
   const ms = health.effective_latency_ms;
   if (ms === undefined || !Number.isFinite(ms) || ms <= 0) return undefined;
   return ms;

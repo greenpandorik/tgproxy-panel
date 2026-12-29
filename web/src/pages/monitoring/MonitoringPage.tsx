@@ -1,13 +1,12 @@
-import { Server } from 'lucide-react';
 import { Suspense, lazy, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 
 import { useBrandingIdentity } from '@/theme/ThemeProvider';
 import { MONITORING_RANGES, useMonitoringOverview } from '@/api/monitoring';
 import { useFleetRollouts, useNodes } from '@/api/nodes';
 import { useAuth } from '@/auth/AuthProvider';
-import { EmptyState, PanelEmpty } from '@/components/common/EmptyState';
+import { PanelEmpty } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { SectionTabs, useSection } from '@/components/common/SectionNav';
@@ -18,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { ENTER_CLASS, enterDelay } from '@/components/ui/motion';
 import { Skeleton } from '@/components/ui/skeleton';
 import { HelpButton } from '@/help';
+import { NoServers } from '@/pages/nodes/NoServers';
 import { ApiError } from '@/lib/api';
 import { seriesPalette } from '@/lib/chart';
 
@@ -122,7 +122,6 @@ function NodeCardSkeleton() {
 
 function MonitoringView() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { isWriter } = useAuth();
   const [range, setRange] = useState<MonitoringRange>('24h');
   const [view, setView] = useSection(VIEWS, 'overview');
@@ -172,17 +171,7 @@ function MonitoringView() {
       );
     }
     if (servers.length === 0) {
-      return (
-        <EmptyState
-          icon={Server}
-          title={t('monitoring.empty_no_nodes')}
-          action={
-            <Button type="button" onClick={() => navigate('/nodes')}>
-              {t('nodes.add')}
-            </Button>
-          }
-        />
-      );
+      return <NoServers />;
     }
     if (view === 'nodes') {
       return (
@@ -212,6 +201,9 @@ function MonitoringView() {
             </h2>
             {isWriter && servers.length > 1 && <p className="text-label text-mute">{t('nodes.reorder_hint_cards')}</p>}
           </div>
+          {servers.some((node) => node.engine === 'telemt') && (
+            <p className="text-label text-mute">{t('nodes.dcs_explanation')}</p>
+          )}
           <ServerStatusCards nodes={servers} certs={certs} pinned={rollouts.data?.version} writer={isWriter} />
         </section>
       </div>

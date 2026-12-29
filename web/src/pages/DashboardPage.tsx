@@ -1,18 +1,18 @@
-import { Server, UserPlus } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
 import { useDashboardSummary, useDashboardTrends } from '@/api/dashboard';
 import { useNodes } from '@/api/nodes';
 import { useAuth } from '@/auth/AuthProvider';
-import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/button';
 import { ENTER_CLASS, enterDelay } from '@/components/ui/motion';
 import { Skeleton } from '@/components/ui/skeleton';
 import { HelpButton } from '@/help';
+import { NoServers } from '@/pages/nodes/NoServers';
 import { ApiError } from '@/lib/api';
 import { formatCompactAge } from '@/lib/format';
 
@@ -49,7 +49,6 @@ function CardsSkeleton() {
 
 export function DashboardPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { isWriter } = useAuth();
 
   const summaryQuery = useDashboardSummary();
@@ -84,15 +83,7 @@ export function DashboardPage() {
     return (
       <>
         {header}
-        <EmptyState
-          icon={Server}
-          title={t('dashboard.empty_no_nodes')}
-          action={
-            <Button type="button" onClick={() => navigate('/nodes')}>
-              {t('nodes.add')}
-            </Button>
-          }
-        />
+        <NoServers />
       </>
     );
   }

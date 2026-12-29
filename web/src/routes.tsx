@@ -1,21 +1,27 @@
+import { lazy } from 'react';
 import { Navigate } from 'react-router-dom';
 
 import type { RouteObject } from 'react-router-dom';
 
 import { RequireAuth } from '@/auth/RequireAuth';
 import { AppShell } from '@/components/shell/AppShell';
-import { DashboardPage } from '@/pages/DashboardPage';
 import { LoginPage } from '@/pages/LoginPage';
-import { AuditPage } from '@/pages/audit/AuditPage';
-import { MonitoringPage } from '@/pages/monitoring/MonitoringPage';
-import { NodeDetailPage } from '@/pages/nodes/NodeDetailPage';
-import { NodesPage } from '@/pages/nodes/NodesPage';
-import { SettingsPage } from '@/pages/settings/SettingsPage';
-import { SiteTemplatesPage } from '@/pages/sites/SiteTemplatesPage';
-import { SubscriptionSettingsPage } from '@/pages/subscription/SubscriptionSettingsPage';
-import { UsersPage } from '@/pages/users/UsersPage';
 import { KeysRedirect } from '@/pages/users/KeysRedirect';
-import { TemplateEditorPage } from '@/pages/sites/TemplateEditorPage';
+
+const DashboardPage = lazy(() => import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const AuditPage = lazy(() => import('@/pages/audit/AuditPage').then((m) => ({ default: m.AuditPage })));
+const MonitoringPage = lazy(() => import('@/pages/monitoring/MonitoringPage').then((m) => ({ default: m.MonitoringPage })));
+const NodeDetailPage = lazy(() => import('@/pages/nodes/NodeDetailPage').then((m) => ({ default: m.NodeDetailPage })));
+const NodesPage = lazy(() => import('@/pages/nodes/NodesPage').then((m) => ({ default: m.NodesPage })));
+const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const SiteTemplatesPage = lazy(() => import('@/pages/sites/SiteTemplatesPage').then((m) => ({ default: m.SiteTemplatesPage })));
+const SubscriptionSettingsPage = lazy(() =>
+  import('@/pages/subscription/SubscriptionSettingsPage').then((m) => ({ default: m.SubscriptionSettingsPage })),
+);
+const UsersPage = lazy(() => import('@/pages/users/UsersPage').then((m) => ({ default: m.UsersPage })));
+const TemplateEditorPage = lazy(() =>
+  import('@/pages/sites/TemplateEditorPage').then((m) => ({ default: m.TemplateEditorPage })),
+);
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },

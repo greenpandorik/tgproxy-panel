@@ -499,6 +499,54 @@ summary {
 .panel-nav-link[aria-current='page'] .text-mute {
   color: inherit;
 }
+@keyframes nav-tile {
+  45% { transform: scale(0.74); }
+}
+@keyframes nav-trace {
+  from { stroke-dashoffset: 56; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes nav-lift {
+  45% { transform: translateY(-2px); }
+}
+@keyframes nav-adjust {
+  50% { transform: translateX(var(--shift)); }
+}
+@keyframes add-turn {
+  from { transform: rotate(-90deg); }
+  to { transform: rotate(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .panel-nav-link:is(:hover, :focus-visible) {
+    :is(.lucide-layout-dashboard, .lucide-layout-template) rect {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: nav-tile 340ms ease-in-out;
+      &:nth-child(2) { animation-delay: 55ms; }
+      &:nth-child(3) { animation-delay: 110ms; }
+      &:nth-child(4) { animation-delay: 165ms; }
+    }
+    .lucide-activity path,
+    .lucide-file-text path:nth-child(n + 3),
+    .lucide-scroll-text path:nth-child(-n + 2) {
+      stroke-dasharray: 56;
+      animation: nav-trace 440ms ease-out;
+    }
+    .lucide-server,
+    .lucide-users circle {
+      animation: nav-lift 340ms ease-in-out;
+    }
+    .lucide-settings-2 {
+      :is(path, circle):first-of-type { --shift: -3px; }
+      :is(path, circle):last-of-type { --shift: 3px; }
+      > * { animation: nav-adjust 440ms ease-in-out; }
+    }
+  }
+  .server-add:is(:hover, :focus-visible) .lucide-plus {
+    animation: add-turn 300ms ease-out;
+  }
+}
 .section-nav button[aria-current='page'] {
   border-color: color-mix(in srgb, var(--brand-primary) 75%, transparent);
   background: color-mix(in srgb, var(--brand-primary) 10%, var(--bg-2));

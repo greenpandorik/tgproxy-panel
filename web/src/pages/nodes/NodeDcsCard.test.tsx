@@ -47,6 +47,21 @@ describe('NodeDcsCard', () => {
     setLang('en');
   });
 
+  it('shows the age instead of presenting stale DC figures as live', () => {
+    render(
+      <NodeDcsCard
+        engine="telemt"
+        offline={false}
+        health={{ ...reporting, upstream_last_check_age_secs: 180 }}
+        error={false}
+        onRetry={() => {}}
+      />,
+    );
+    expect(screen.getByText(/Reading expired.*3.*ago/)).toBeInTheDocument();
+    expect(screen.queryByTestId('dc-route')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
   it('prints the route line in its tone and one toned row per DC, in DC order', () => {
     render(<NodeDcsCard engine="telemt" offline={false} health={reporting} error={false} onRetry={() => {}} />);
 
