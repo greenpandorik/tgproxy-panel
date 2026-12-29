@@ -993,7 +993,7 @@ The panel reads its settings from `.env`. The file `.env.example` lists them all
 | `PROBE_LOCATIONS` | none | Names of the external check locations, separated by commas or spaces: letters, digits, `_` and `-` |
 | `ALERT_WEBHOOK_URL` | none | HTTPS address for alerts, without login, query or fragment |
 | `ALERT_WEBHOOK_SECRET` | none | HMAC secret for the webhook, at least 32 characters |
-| `BACKUP_AGE_RECIPIENT` | none | age X25519 public key; each backup is encrypted to it |
+| `BACKUP_AGE_RECIPIENT` | none | One public age key (hybrid or existing X25519) for encrypting backups |
 | `BACKUP_UPLOAD_URL` | none | HTTPS address that accepts `PUT /<name>.dump.age`. Needs `BACKUP_AGE_RECIPIENT` |
 | `BACKUP_UPLOAD_TOKEN` | none | Optional bearer token for the upload |
 | `BACKUP_VERIFY` | `false` | `true` restores each new backup into a temporary database to test it. The database role needs `CREATEDB` |

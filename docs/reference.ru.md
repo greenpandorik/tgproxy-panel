@@ -1012,7 +1012,7 @@ curl -fsSL https://panel.example.com/api/v1/install/<token>.sh | sudo bash
 | `PROBE_LOCATIONS` | нет | Имена мест внешних проверок через запятую или пробел: буквы, цифры, `_` и `-` |
 | `ALERT_WEBHOOK_URL` | нет | HTTPS-адрес для оповещений, без логина, параметров запроса и фрагмента |
 | `ALERT_WEBHOOK_SECRET` | нет | Секрет HMAC для вебхука, не короче 32 символов |
-| `BACKUP_AGE_RECIPIENT` | нет | Публичный ключ age X25519, на него шифруется каждая копия |
+| `BACKUP_AGE_RECIPIENT` | нет | Один публичный ключ age для шифрования копий (гибридный или имеющийся X25519) |
 | `BACKUP_UPLOAD_URL` | нет | HTTPS-адрес, принимающий `PUT /<имя>.dump.age`. Нужна `BACKUP_AGE_RECIPIENT` |
 | `BACKUP_UPLOAD_TOKEN` | нет | Необязательный bearer-токен для выгрузки |
 | `BACKUP_VERIFY` | `false` | `true` восстанавливает каждую новую копию во временную базу для проверки. Роли базы нужно право `CREATEDB` |

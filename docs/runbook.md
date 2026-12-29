@@ -429,7 +429,9 @@ that in mind on a small VPS.
 ### Encrypting and uploading backups
 
 The panel can encrypt every backup with an [age](https://github.com/FiloSottile/age) key and
-send the encrypted file to your HTTPS endpoint.
+send the encrypted file to your HTTPS endpoint. Version 2.18.0 accepts hybrid public keys
+(`age1pq1…`) and existing X25519 keys. For new keys use [age 1.4 or newer](https://age-encryption.org/pq-warning).
+Keep the corresponding old private keys for restoring earlier archives.
 
 1. On your computer, create a key pair: `age-keygen -o tgproxy-backup.key`. The command prints
    the public key, which starts with `age1`. The `tgproxy-backup.key` file holds the private key:

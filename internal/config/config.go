@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"filippo.io/age"
+	"tgwebproxy/internal/backup"
 )
 
 type Config struct {
@@ -141,8 +141,8 @@ func Load(getenv func(string) string) (Config, error) {
 		}
 	}
 	if cfg.BackupRecipient != "" {
-		if _, err := age.ParseX25519Recipient(cfg.BackupRecipient); err != nil {
-			return cfg, errors.New("BACKUP_AGE_RECIPIENT must be an age X25519 public recipient")
+		if _, err := backup.ParseRecipient(cfg.BackupRecipient); err != nil {
+			return cfg, errors.New("BACKUP_AGE_RECIPIENT must be one public age recipient (hybrid or X25519)")
 		}
 	}
 	if cfg.BackupUploadURL != "" && cfg.BackupRecipient == "" {
