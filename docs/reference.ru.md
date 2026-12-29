@@ -990,7 +990,7 @@ curl -fsSL https://panel.example.com/api/v1/install/<token>.sh | sudo bash
 | `NODE_DRIVER` | `gateway` | `gateway` для настоящих серверов, `mock` для демо и тестов |
 | `METRICS_TOKEN` | нет | Защищает `/metrics`. Обязательна при `gateway` |
 | `TPROXY_COMMIT` | `52a5feb7fac38f68da5afef9cedd9b3bfc8473ca` | Коммит `tproxy-server` для новых серверов с tproxy, от 7 до 40 шестнадцатеричных символов в нижнем регистре |
-| `TELEMT_VERSION` | `3.5.14` | Релиз telemt для серверов с telemt, вида `3.5.7` |
+| `TELEMT_VERSION` | `3.5.18` | Релиз telemt для серверов с telemt, вида `3.5.7` |
 | `TELEMT_SHA256_X86_64` | нет, заполнена в `.env.example` | sha256 файла `telemt-x86_64-linux-gnu.tar.gz` этого релиза. Обязательна при `gateway`. Меняйте вместе с `TELEMT_VERSION` |
 | `FEATURE_TOTP` | `true` | `false` прячет двухфакторный вход |
 | `TRUST_FORWARDED_FOR` | `true` | Брать IP человека из заголовка `X-Forwarded-For`. Нужно, когда перед панелью стоит Caddy, он переписывает этот заголовок. В локальном режиме без Caddy установщик ставит `false`, иначе ограничение попыток входа можно обойти подделкой заголовка |

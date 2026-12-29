@@ -95,8 +95,14 @@ if [[ "$ADMIN_OK" -ne 1 ]]; then
 	exit 1
 fi
 
+log "verifying a PostgreSQL 16 backup in a separate database"
+backup="$("${COMPOSE[@]}" exec -T panel /app/panel db backup)"
+file="$(sed -n 's/^backup written: \(.*\) ([0-9]* bytes)$/\1/p' <<<"$backup")"
+[[ -n "$file" ]] || { log "FAIL: backup path missing"; exit 1; }
+"${COMPOSE[@]}" exec -T panel /app/panel db verify "${file##*/}"
+
 log "running e2e-smoke-telemt.sh (phase 1: create the telemt node)"
-OUT="$(PANEL_URL="$PANEL_URL" ADMIN_USER="$ADMIN_USER" ADMIN_PASS="$ADMIN_PASS" ./e2e-smoke-telemt.sh | tee /dev/stderr)"
+OUT="$(PANEL_URL="$PANEL_URL" ADMIN_USER="$ADMIN_USER" ADMIN_PASS="$ADMIN_PASS" ./e2e-smoke-telemt.sh)"
 TOKEN="$(sed -n 's/^FAKENODE_INSTALL_TOKEN=//p' <<<"$OUT" | tail -n1)"
 [[ -n "$TOKEN" ]] || {
 	echo "[run-e2e-telemt] FAIL: no FAKENODE_INSTALL_TOKEN in e2e-smoke-telemt.sh output" >&2

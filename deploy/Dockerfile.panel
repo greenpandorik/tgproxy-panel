@@ -7,7 +7,7 @@ RUN npm run build
 
 # Compiles on the build host and cross-compiles for the target (multi-arch image);
 # the agent shipped to nodes is always linux/amd64, nodes are x86_64.
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine AS build
 ARG TARGETOS
 ARG TARGETARCH
 # VERSION overrides internal/version.Version and internal/agent.Version (release builds
@@ -23,7 +23,8 @@ RUN v="${VERSION#v}"; ld="-s -w"; [ -n "$v" ] && ld="$ld -X tgwebproxy/internal/
  && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$ld" -o /out/tgwp-agent-linux-amd64 ./cmd/agent \
  && sha256sum /out/tgwp-agent-linux-amd64 | awk '{print $1}' > /out/tgwp-agent-linux-amd64.sha256
 
-FROM alpine:3.20
+# Keep pg_dump and pg_restore on the same major as the Compose database.
+FROM alpine:3.22
 RUN apk add --no-cache ca-certificates postgresql16-client tzdata && adduser -D -u 10001 panel
 WORKDIR /app
 COPY --from=build /out/panel /app/panel

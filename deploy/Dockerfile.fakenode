@@ -1,4 +1,4 @@
-FROM golang:1.26-bookworm AS build
+FROM golang:1.26.12-bookworm AS build
 ARG TPROXY_COMMIT=52a5feb7fac38f68da5afef9cedd9b3bfc8473ca
 RUN git clone https://github.com/telegramdesktop/tproxy-server.git /tproxy && cd /tproxy && git checkout -q "$TPROXY_COMMIT" \
  && CGO_ENABLED=0 go build -o /out/tproxy-server ./cmd/tproxy-server

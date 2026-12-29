@@ -57,7 +57,7 @@ func (s *Server) handleInstallScript(w http.ResponseWriter, r *http.Request) {
 		TProxyCommit: s.cfg.TProxyCommit, AgentSHA256: s.agentSHA256(), Site: site,
 		// The engine is fixed when the node is created and picks the script branch.
 		Engine: domain.Engine(n.Engine), WebUser: profiles[0].Name,
-		TLSDomain: n.TlsDomain, ClassicPort: int(n.ClassicPort), PublicIP: n.PublicIp,
+		TLSDomain: n.TlsDomain, ClassicPort: int(n.ClassicPort), MaxProfiles: int(n.MaxProfiles), PublicIP: n.PublicIp,
 		TelemtVersion: s.cfg.TelemtVersion, TelemtSHA256: s.cfg.TelemtSHA256,
 	})
 	if err != nil {

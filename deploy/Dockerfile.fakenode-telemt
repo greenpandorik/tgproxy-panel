@@ -4,7 +4,7 @@
 # This bench tests the panel's x86_64 Linux pin, so the runtime stage is amd64 (emulated on an
 # arm64 host). The Go stage builds on the host's own architecture and cross-compiles, which
 # keeps the slow part to telemt itself.
-FROM --platform=$BUILDPLATFORM golang:1.26-bookworm AS build
+FROM --platform=$BUILDPLATFORM golang:1.26.12-bookworm AS build
 ARG TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -18,8 +18,8 @@ FROM debian:bookworm-slim
 # Same release the panel pins for real nodes (TELEMT_VERSION), but the musl asset: it is
 # statically linked, so it runs on this slim image without matching a glibc. The checksum is
 # verified before the binary is ever made executable, exactly as the install script does.
-ARG TELEMT_VERSION=3.5.14
-ARG TELEMT_SHA256_MUSL_X86_64=71c1454f79cf755edea0985500629daba553002f9863be754e8e38a418822773
+ARG TELEMT_VERSION=3.5.18
+ARG TELEMT_SHA256_MUSL_X86_64=3774b24892b3bbde1da573601d57886fcaeb05b939ad013728376abccc3ad352
 ENV TELEMT_VERSION=${TELEMT_VERSION}
 # util-linux carries setpriv, which the systemctl shim uses to run telemt as its own account.
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl procps util-linux \

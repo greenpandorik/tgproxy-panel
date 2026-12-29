@@ -972,7 +972,7 @@ The panel reads its settings from `.env`. The file `.env.example` lists them all
 | `NODE_DRIVER` | `gateway` | `gateway` for real servers, `mock` for demos and tests |
 | `METRICS_TOKEN` | none | Protects `/metrics`. Required with `gateway` |
 | `TPROXY_COMMIT` | `52a5feb7fac38f68da5afef9cedd9b3bfc8473ca` | The `tproxy-server` commit for new tproxy servers, 7 to 40 lowercase hex characters |
-| `TELEMT_VERSION` | `3.5.14` | The telemt release for telemt servers, like `3.5.7` |
+| `TELEMT_VERSION` | `3.5.18` | The telemt release for telemt servers, like `3.5.7` |
 | `TELEMT_SHA256_X86_64` | none, filled in `.env.example` | sha256 of `telemt-x86_64-linux-gnu.tar.gz` for that release. Required with `gateway`. Change it together with `TELEMT_VERSION` |
 | `FEATURE_TOTP` | `true` | `false` hides two-factor login |
 | `TRUST_FORWARDED_FOR` | `true` | Take the visitor's IP from `X-Forwarded-For`. Right when Caddy sits in front, since it rewrites the header. Local mode without Caddy sets `false`, otherwise the login attempt limit could be bypassed with a forged header |

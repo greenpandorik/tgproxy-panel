@@ -6,6 +6,9 @@ const WebCapacityStandard = 128
 // WebCapacityPresets are the node-wide WEB session ceilings an operator can pick.
 var WebCapacityPresets = []int{128, 256, 512, 1024, 2048}
 
+// DefaultNodeProfiles matches the initial nodes.max_profiles value.
+const DefaultNodeProfiles = 128
+
 // MaxNodeProfiles is the largest key cap a node can be given.
 const MaxNodeProfiles = 1024
 

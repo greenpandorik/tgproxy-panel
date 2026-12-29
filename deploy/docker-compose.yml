@@ -72,8 +72,8 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile.fakenode-telemt
       args:
-        TELEMT_VERSION: ${TELEMT_VERSION:-3.5.14}
-        TELEMT_SHA256_MUSL_X86_64: ${TELEMT_SHA256_MUSL_X86_64:-71c1454f79cf755edea0985500629daba553002f9863be754e8e38a418822773}
+        TELEMT_VERSION: ${TELEMT_VERSION:-3.5.18}
+        TELEMT_SHA256_MUSL_X86_64: ${TELEMT_SHA256_MUSL_X86_64:-3774b24892b3bbde1da573601d57886fcaeb05b939ad013728376abccc3ad352}
     platform: linux/amd64
     profiles: [dev-telemt]
     environment:

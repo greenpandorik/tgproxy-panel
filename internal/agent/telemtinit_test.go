@@ -38,6 +38,23 @@ func telemtParams(t *testing.T) TelemtInitParams {
 	}
 }
 
+func TestTelemtInitProfileCapacity(t *testing.T) {
+	p := telemtParams(t)
+	for _, tc := range []struct{ keys, want int }{{0, 129}, {5, 32}, {200, 201}, {1024, 1025}} {
+		p.MaxProfiles = tc.keys
+		raw, err := RenderTelemtConfig(p, "token")
+		if err != nil || !strings.Contains(string(raw), "[web.limits]\nmax_profiles = "+strconv.Itoa(tc.want)+"\n") {
+			t.Errorf("key cap %d: want %d profiles, err %v", tc.keys, tc.want, err)
+		}
+	}
+	for _, n := range []int{-1, domain.MaxNodeProfiles + 1} {
+		p.MaxProfiles = n
+		if _, err := RenderTelemtConfig(p, "token"); err == nil {
+			t.Errorf("accepted key cap %d", n)
+		}
+	}
+}
+
 func TestInitTelemtNodeRendersConfigTokenUnitAndSite(t *testing.T) {
 	p := telemtParams(t)
 	ex := &fakeExec{}

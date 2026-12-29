@@ -50,7 +50,8 @@ WEB_USER="$(script_var WEB_USER)"
 WEB_SECRET="$(script_var WEB_SECRET)"
 TLS_DOMAIN="$(script_var TLS_DOMAIN)"
 CLASSIC_PORT="$(script_var CLASSIC_PORT)"
-for var in NODE_HOSTNAME WEB_USER WEB_SECRET TLS_DOMAIN CLASSIC_PORT; do
+MAX_PROFILES="$(script_var MAX_PROFILES)"
+for var in NODE_HOSTNAME WEB_USER WEB_SECRET TLS_DOMAIN CLASSIC_PORT MAX_PROFILES; do
 	if [[ -z "${!var}" ]]; then
 		echo "fakenode-telemt: install script has no $var - is the node's engine telemt?" >&2
 		exit 1
@@ -81,7 +82,7 @@ EOF
 echo "fakenode-telemt: running init-node"
 tgwp-agent init-node --engine telemt \
 	--hostname "$NODE_HOSTNAME" --public-ip "$PUBLIC_IP" \
-	--tls-domain "$TLS_DOMAIN" --classic-port "$CLASSIC_PORT" \
+	--tls-domain "$TLS_DOMAIN" --classic-port "$CLASSIC_PORT" --max-profiles "$MAX_PROFILES" \
 	--web-user "$WEB_USER" --web-secret "$WEB_SECRET" \
 	--site-dir "$SITE_SRC" --no-synlimit --no-tls-emulation
 
