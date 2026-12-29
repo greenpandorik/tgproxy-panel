@@ -28,6 +28,7 @@
     "online": "Online",
     "offline": "Offline",
     "degraded": "Degraded",
+    "page_error": "This section could not be opened. Refresh the page to try again.",
     "error_generic": "Something went wrong. Please try again.",
     "search": "Search",
     "actions": "Actions",

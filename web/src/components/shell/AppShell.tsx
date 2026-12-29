@@ -1,7 +1,8 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Component, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router-dom';
 
+import { ErrorState } from '@/components/common/ErrorState';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { HelpProvider } from '@/help';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -9,6 +10,17 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { CommandPalette } from './CommandPalette';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
+
+// An open tab may request an old page chunk after the panel has been updated.
+class PageBoundary extends Component<{ children: ReactNode; fallback: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 
 export function AppShell() {
   const { t } = useTranslation();
@@ -65,15 +77,26 @@ export function AppShell() {
           */}
           <main ref={mainRef} id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto px-4 pt-1 pb-6 sm:px-6">
             <div className="flex w-full flex-col gap-6">
-              <Suspense
+              <PageBoundary
+                key={pathname}
                 fallback={
-                  <p role="status" className="py-6 text-body text-mute">
-                    {t('common.state.loading')}
-                  </p>
+                  <ErrorState
+                    message={t('common.page_error')}
+                    retryLabel={t('common.refresh')}
+                    onRetry={() => window.location.reload()}
+                  />
                 }
               >
-                <Outlet />
-              </Suspense>
+                <Suspense
+                  fallback={
+                    <p role="status" className="py-6 text-body text-mute">
+                      {t('common.state.loading')}
+                    </p>
+                  }
+                >
+                  <Outlet />
+                </Suspense>
+              </PageBoundary>
             </div>
           </main>
         </div>

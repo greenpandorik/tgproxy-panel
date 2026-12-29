@@ -205,6 +205,13 @@ server needs its own values.
 
 ### Updating servers
 
+Panel 2.18.0 pins [Telemt 3.5.18](https://github.com/telemt/telemt/releases/tag/3.5.18)
+and installs [Caddy 2.11.9](https://github.com/caddyserver/caddy/releases/tag/v2.11.9) on new
+Telemt nodes. A new node reserves space for the configured key cap and one service profile
+before its first start. Raising that cap on an existing node may still require a restart.
+The [disposable test](https://github.com/greenpandorik/tgproxy-panel/actions/runs/52607775470)
+booted 3.5.14 and then 3.5.18 with the same quota period. Test one node before a fleet rollout.
+
 The panel decides which telemt a server should run: the pair `TELEMT_VERSION` and
 `TELEMT_SHA256_X86_64` in its `.env`. `sudo /opt/tgproxy-panel/install.sh --update` moves this
 pair to the values the new panel release ships. Servers keep what they have until you update

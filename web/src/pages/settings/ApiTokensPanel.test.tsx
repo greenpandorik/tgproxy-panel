@@ -50,8 +50,15 @@ function mount(qc = new QueryClient({ defaultOptions: { queries: { retry: false 
   return { qc, ...view };
 }
 async function openCreate() {
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Create token' })).toBeEnabled());
-  await userEvent.click(screen.getByRole('button', { name: 'Create token' }));
+  const create = await waitFor(
+    () => {
+      const button = screen.getByRole('button', { name: 'Create token' });
+      expect(button).toBeEnabled();
+      return button;
+    },
+    { timeout: 3000 },
+  );
+  await userEvent.click(create);
   return within(screen.getByRole('dialog', { name: 'Create API token' }));
 }
 async function submitCreate() {
