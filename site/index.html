@@ -90,6 +90,7 @@
   </a>
   <nav class="nav" aria-label="Разделы страницы">
     <a href="#links">Ссылки</a>
+    <a href="demo/">Демо</a>
     <a href="#install">Установка</a>
     <a href="#guides">Руководства</a>
     <a href="/api/">API</a>
@@ -105,6 +106,7 @@
       <h1>Панель для MTProxy с&nbsp;<span class="nowrap">Fake-TLS</span> и&nbsp;<span class="nowrap">WEB-прокси</span></h1>
       <p class="lead">TGProxy Panel ставится на ваш VPS и управляет Telegram-прокси на остальных серверах. Она выдаёт людям доступ по одной ссылке подписки, со ссылками Fake-TLS и WEB внутри, поднимает на каждом сервере сайт-прикрытие и следит, чтобы прокси работали. Код открыт, пользоваться бесплатно.</p>
       <div class="actions">
+        <a class="btn demo-cta" href="demo/">Открыть демо</a>
         <a class="btn" href="#install" data-umami-event="install-button">Как установить</a>
         <a class="textlink" href="https://github.com/greenpandorik/tgproxy-panel" data-umami-event="github" data-umami-event-place="hero">Исходный код на GitHub</a>
       </div>
@@ -124,6 +126,20 @@
     </figure>
   </div>
 
+  <section id="demo-tour">
+    <div class="wrap demo-tour-layout">
+      <div>
+        <a class="demo-release" href="https://github.com/greenpandorik/tgproxy-panel/releases/latest">Что нового в релизе ↗</a>
+        <h2>Посмотрите панель в действии</h2>
+        <p class="mute prose">17 секунд: обзор интерфейса, журнал и концепт центра обслуживания. Данные в ролике вымышленные.</p>
+        <a class="textlink" href="demo/">Открыть демо</a>
+      </div>
+      <video class="tour-video" controls muted playsinline preload="none" poster="demo/poster-ru.jpg" aria-label="Посмотрите панель в действии">
+        <source src="demo/tour-ru.mp4" type="video/mp4">
+      </video>
+    </div>
+  </section>
+
   <section id="panel">
     <div class="wrap">
       <h2>Все серверы и пользователи в&nbsp;одной панели</h2>
@@ -131,6 +147,7 @@
       <figure class="window">
         <div class="window-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="address mono">https://<span class="domain">panel.example.com</span></span></div>
         <img src="img/dashboard.png" width="1440" height="900" loading="lazy" alt="Главная страница панели: сводка по серверам, нагрузка, задержка до Telegram и список серверов">
+        <figcaption>Скриншот из документации предыдущей версии. Интерактивный пример обновлённого интерфейса — в демо.</figcaption>
       </figure>
     </div>
   </section>

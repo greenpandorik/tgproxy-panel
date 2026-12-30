@@ -20,6 +20,11 @@ jobs:
         run: bash scripts/build-site.sh
       - name: Check endpoint reference renderer
         run: python3 -m unittest discover -s scripts -p test_api_docs.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check demo layout and interactions at desktop and mobile widths
+        run: node scripts/check-demo-browser.mjs _site
 
   go:
     name: Go
