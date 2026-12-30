@@ -50,12 +50,11 @@ When something is wrong:
 
 ### In the panel
 
-The first page is Overview. The "Needs attention" block lists problems across all servers, or
-says that all is well. Each problem comes with a button that fixes it or opens the server in
-question, and "Mark read" hides it until it clears and happens again.
+Overview shows the people chart, summary and server status. When there are open issues,
+“Needs attention” points to the affected servers.
 
-Servers lists every server with its state: Healthy, Degraded or Offline. Click a row to open the
-server; "Apply now" and the install command are on its page. "Update telemt…" on the same page
+The server list shows whether the agent has registered and sent its first report.
+Click a row to open the server and find "Apply now" and the install command. "Update telemt…" on the same page
 opens the window for upgrading several servers.
 
 A server's page has five tabs: Health, Settings (telemt servers only), Cover site, Blocklist and
@@ -195,8 +194,8 @@ Before you send a log to anyone, remove secrets and access links from it.
 
 ## Upgrading the panel
 
-When a new version is out, the version chip at the top of the panel is highlighted and links to
-the release page. For this the panel reads the latest release and the star count from GitHub
+When a new version is out, the profile menu at the top right links to the release.
+The panel reads the latest release and the star count from GitHub
 once an hour. It sends nothing about your installation. If GitHub is unreachable or rate-limits
 the panel (60 requests an hour per IP without a token), the panel shows the last known data and
 tries again no sooner than 5 minutes later. A GitHub token with no scopes in `GITHUB_TOKEN` raises
@@ -238,7 +237,7 @@ describes. Older agents keep working with a newer panel, but new readings appear
 agent is upgraded.
 
 It worked if the script ended with a summary showing the panel address and version, the panel
-opens, and the chip shows the new version. If the script printed
+opens, and the profile menu shows the new version. If the script printed
 `The panel did not become healthy within 120s`, go to
 [The panel does not open](#the-panel-does-not-open).
 

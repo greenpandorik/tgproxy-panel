@@ -205,7 +205,7 @@ server needs its own values.
 
 ### Updating servers
 
-Panel 2.18.0 pins [Telemt 3.5.18](https://github.com/telemt/telemt/releases/tag/3.5.18)
+Panel 2.19.0 pins [Telemt 3.5.18](https://github.com/telemt/telemt/releases/tag/3.5.18)
 and installs [Caddy 2.11.9](https://github.com/caddyserver/caddy/releases/tag/v2.11.9) on new
 Telemt nodes. A new node reserves space for the configured key cap and one service profile
 before its first start. Raising that cap on an existing node may still require a restart.
@@ -252,22 +252,22 @@ covers the details and the outcomes: [Upgrading servers](runbook.md#upgrading-se
 
 ## Panel screens
 
-The side menu has eight sections: Overview and Monitoring for watching, Servers and Cover
-websites for the infrastructure, Users in the Access group, Page in the Subscription group, and
-then Activity log and Settings.
+On mobile, use the bottom bar for Overview, Servers, Users and Monitoring. Tap More
+to reach the other sections. On desktop, use the sidebar.
 
 ### Overview
 
-The home page shows whether everything works and what needs your attention. "Needs attention"
-lists open problems: which server, what happened and how long ago, with the action that fixes
-it ("Open", "Apply" or "Restart") and "Mark read". Owners and admins can tick several problems
-and mark them read together, or mark all read; a read problem leaves the list until it clears
-and happens again. When nothing is wrong the box says so. Beside it are four numbers: people
-online with a 24-hour line and the connections under it, servers online naming the one that is
-down, active users out of all, and the traffic of the last 24 hours with the change against the
-day before when the panel holds that whole day. Below are cards for all servers in the shared
-order, and a folded block "People online chart and recent operations". The "New user" button
-opens user creation.
+When connecting the first server, follow the agent setup steps. “Awaiting agent” means the
+agent has yet to register. “Awaiting report” means it has registered and the first report is pending.
+
+Select 1, 6 or 24 hours or 7 days on the people chart. The summary shows servers online,
+active users and daily traffic regardless of the chart period. On wide screens each server
+also shows a day of reporting history. Each bar covers half an hour. A gray gap means
+there are no readings for that interval. A gap alone does not establish a proxy outage.
+
+“Needs attention” appears when there are open issues. Owners and admins can mark one or more
+issues as read. They disappear until they clear and recur. Expand recent operations below the
+server list to review the latest changes.
 
 People online is an estimate refreshed every minute. A personal user with at least one
 connection is one person, a shared user counts as many as its distinct IP addresses, and on
@@ -285,8 +285,9 @@ The Monitoring page holds charts and history. Its views:
 | By server | For each server: sessions and streams, upload and download rate, and CPU, RAM and disk. A telemt server has lines for people online and connections instead, and one for traffic |
 | WEB transport | WEB carriers across all telemt servers |
 
-How to collect the panel's metrics with Prometheus is shown in Settings → Integrations; it used to
-be a Metrics export view here.
+Under Compare, choose a server and enter the latency shown by Telegram on Wi-Fi and
+mobile data. The panel adds a recent server-to-Telegram reading when available.
+The copyable summary contains timestamps and latency readings without addresses or keys.
 
 The period switch on "By server" offers 1, 6 and 24 hours and 7 days. Problems are listed on
 Overview only. Collecting the panel's metrics with Prometheus is described in Settings →
@@ -408,7 +409,8 @@ separate one. The owner and admins can see it, only the owner can change it. The
 ### Activity log
 
 Every change made in the panel, and every sign-in including the failed ones, with who did it,
-when, from which IP and what changed. Filters: action, user and dates. The action filter matches
+when, from which IP and what changed. Events are grouped by day. Filter errors across the entire
+history or narrow the list by action, user and dates. The action filter matches
 the beginning of the name, so `key.` finds `key.create`, `key.revoke` and the rest. A 2FA reset
 from the command line appears here as `auth.totp_reset`.
 
@@ -433,10 +435,10 @@ up to 2 MB); name, colours and texts are saved with "Save". The default colours 
 
 ### Top bar, search and help
 
-The top bar shows the panel version, the project on GitHub with its star count, and the number
-of servers online. Once an hour the panel reads the latest release from GitHub. When a newer
-version exists, the version chip is highlighted and links to the release. The panel sends
-nothing about your installation, and `UPDATE_CHECK=false` turns the check off.
+Open the profile menu at the top right for the panel version, GitHub link and online
+server count. The panel checks GitHub once an hour. A link to the new release appears in
+this menu when an update is available. The panel sends no installation details.
+`UPDATE_CHECK=false` turns the check off.
 
 `⌘K` or `Ctrl+K` opens the command palette: jump to a section, find a server or a user, create a
 user, apply changes everywhere, switch the theme or the language.
@@ -1167,7 +1169,7 @@ The routes below include these other authentication types as well as automation 
 | `GET /api/v1/keys/{id}/subscription/qr` | Owner, admin | A PNG with the QR code of the current subscription link |
 | `GET /api/v1/keys/{id}/links` | Owner, admin | The user's direct links, grouped by server |
 | `GET /api/v1/monitoring/overview?from&to&step` | Any role | Series for the Monitoring charts |
-| `GET /api/v1/dashboard/trends` | Any role | The last day for Overview: `{people: [{t, people_online}], traffic_24h, traffic_prev_24h}` |
+| `GET /api/v1/dashboard/trends` | Any role | People online for the selected range, daily traffic and reporting intervals |
 | `PUT /api/v1/nodes/order` | Owner, admin | Set the server order: `{ids: [...]}` |
 | `GET /api/v1/alerts` | Any role | Open problems nobody has marked read |
 | `POST /api/v1/alerts/resolve` | Owner, admin | Mark problems read: `{ids: [...]}`, answers `{resolved}` |
@@ -1239,11 +1241,12 @@ or `null` when none wait or the time is not known.
 after them in their order; ids that name no server are skipped. An empty list, more than 1000
 ids or the same id twice answers 400. It answers `{ids}` with every server in the new order.
 
-`GET /api/v1/dashboard/trends` gives people online over the last 24 hours in 20-minute steps,
-and the traffic of all servers over the last 24 hours as the sum of their counter steps, so a
-restart does not lose it. `traffic_prev_24h` is the same sum for the 24 hours before and is
-`null` unless the stored history covers that whole day; `traffic_24h` is `null` until a server
-has two readings.
+`GET /api/v1/dashboard/trends` accepts `range` for the `people` series. Values `1h`, `6h`,
+`24h` (default) and `7d` use steps of 1, 5, 20 and 120 minutes respectively.
+`reporting` maps each server with samples to the half-hour intervals with at least one
+snapshot in the day ending at `as_of`, numbered 0 to 47 from oldest to newest.
+`traffic_24h` sums counter increases over the last day and is `null` until a server has
+two readings. `traffic_prev_24h` is `null` unless history covers the previous day.
 
 `POST /api/v1/alerts/resolve` takes 1 to 500 ids and marks those that are still open and unread;
 it answers how many it marked. A problem raised after the list was loaded is not in it and stays.
@@ -1257,6 +1260,7 @@ gives `version`, the telemt build a rollout installs.
 |---|---|
 | `action` | The beginning of the action name: `action=key.` matches `key.create`, `key.revoke` and so on |
 | `user` | Exact user name |
+| `result` | `error` or `success`. Omit the filter to include unconfirmed outcomes (`unknown`) |
 | `from`, `to` | RFC 3339 times, both ends included |
 | `page`, `per_page` | Paging. `per_page` is at most 200, `page` at most 100000 |
 

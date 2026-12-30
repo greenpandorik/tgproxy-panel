@@ -3,16 +3,16 @@
     "topics": {
       "dashboard": {
         "title": "Overview",
-        "intro": "A summary of the whole proxy network: how many servers answer, how many keys work, how many people are connected right now and what went wrong. The numbers refresh on their own; the \"updated … ago\" stamp next to the title says how fresh they are.",
+        "intro": "Check people online, connections, active users, traffic and server status. The summary refreshes automatically. Follow the agent setup steps when connecting your first server.",
         "fields": {
           "nodes_online": {
             "name": "Reachable servers",
-            "what": "How many servers respond out of all of them. Under the number: which server does not respond, or that every server does. A server silent for longer than the offline threshold counts as unavailable.",
-            "tip": "An offline server hands out nothing: clients bound only to it will not connect."
+            "what": "The number of reachable servers and the total server count. Servers waiting for an agent or its first report have separate labels.",
+            "tip": "If the agent stops reporting, check the proxy separately. A gap in agent reports alone does not establish a proxy outage."
           },
           "keys_active": {
             "name": "Active users",
-            "what": "Users with Active status; under the number, how many there are in all. The tile opens the user list."
+            "what": "Active users and the total excluding revoked users. Select the row to open the user list."
           },
           "people": {
             "name": "People online",
@@ -29,11 +29,11 @@
           },
           "servers": {
             "name": "Servers",
-            "what": "A card per server: people online, latency to Telegram, processor and memory load, and when the server last answered. Click a card to open the server. Owners and admins reorder servers by dragging a card by its handle; from the keyboard, Tab to the handle, press Space, use the arrows and press Space again. The order is shared: monitoring, the server list, the server choice for a user and the subscription page follow it."
+            "what": "Select a row to open the server. On wider screens you can see people online, latency to Telegram and a day of reporting history. Each bar covers half an hour. Gray gaps mean no readings. Owners and admins can reorder servers with the drag handle or with Space and the arrow keys."
           },
           "chart": {
-            "name": "People online over 24 hours",
-            "what": "How many people were online on each server over the last 24 hours. Each server has its own line; larger fleets group additional servers as Other. Offline servers appear gray. Where the history predates this panel version, the line shows connections. Open Monitoring for detailed charts."
+            "name": "People online chart",
+            "what": "Choose 1, 6 or 24 hours or 7 days to see the total number of people online over time. Traffic and reporting history always cover the last day. Open Monitoring for charts by server."
           },
           "alerts": {
             "name": "Needs attention",
@@ -46,7 +46,7 @@
           }
         },
         "notes": {
-          "1": "A server that has not been installed yet shows as \"Pending\" and does not count as offline.",
+          "1": "After registration, the status changes from “Awaiting agent” to “Awaiting report” until the first report arrives.",
           "2": "Search and quick commands: ⌘K / Ctrl+K."
         }
       },
@@ -56,7 +56,7 @@
         "fields": {
           "status": {
             "name": "Status",
-            "what": "\"Online\" - the agent sent a heartbeat recently. \"Offline\" - no heartbeat for longer than the offline threshold (Settings → Notifications and polling). \"Degraded\" - the server answers but one of its services is down. \"Pending\" - the server was created, but the install command has not been run yet."
+            "what": "“Awaiting agent” means the agent has yet to register. “Awaiting report” means it has registered and the first report is pending. After that report, the panel tracks connectivity and service health."
           },
           "online": {
             "name": "People online",
@@ -763,7 +763,7 @@
       },
       "monitoring": {
         "title": "Monitoring",
-        "intro": "The summary and the server cards show what is happening now; the By server tab has charts over the chosen range. Values come from stats snapshots the panel takes from the servers regularly, so they can trail by a few minutes. The metrics export for Prometheus is in Settings → Integrations.",
+        "intro": "The summary and the server cards show what is happening now; the By server tab has charts over the chosen range. Values come from stats snapshots the panel takes from the servers regularly, so they can trail by a few minutes. The metrics export for Prometheus is in Settings → Integrations. Under Compare, enter the latency shown by Telegram on Wi-Fi and then on mobile data. The panel adds a recent server-to-Telegram reading when available. The copyable summary omits addresses and keys.",
         "fields": {
           "range": {
             "name": "Range",
@@ -813,7 +813,7 @@
       },
       "audit": {
         "title": "Activity log",
-        "intro": "Who did what and when in the panel: logins, key creation and revocation, server, settings and branding changes. The panel writes the entries itself; they cannot be edited or deleted from the UI. Use it to trace where a change came from and who issued a key.",
+        "intro": "Who did what and when in the panel: logins, key creation and revocation, server, settings and branding changes. The panel writes the entries itself; they cannot be edited or deleted from the UI. Use it to trace where a change came from and who issued a key. The error filter covers the entire history. Events without a confirmed outcome do not count as successes.",
         "fields": {
           "action": {
             "name": "Action",
@@ -1086,7 +1086,7 @@
       },
       "settings.subscription": {
         "title": "Subscription page",
-        "intro": "The public page a person opens from a subscription link: server cards with connect buttons, links and QR codes. Here you choose what it shows and in which words. The live preview is on the right.",
+        "intro": "Choose the text, buttons, links and QR codes on the public subscription page. Try different preview languages and screen widths before saving.",
         "fields": {
           "language": {
             "name": "Page language",
