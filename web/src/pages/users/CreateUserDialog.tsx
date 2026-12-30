@@ -53,12 +53,11 @@ interface CreateUserDialogProps {
 
 export function CreateUserDialog({ open, onOpenChange, onCreated, onBatchCreated }: CreateUserDialogProps) {
   const { t } = useTranslation();
-  const nodesQuery = useNodes();
+  const nodesQuery = useNodes(open);
   const createKey = useCreateKey();
   const batchKeys = useBatchKeys();
   const importKeys = useImportKeys();
   const [lineErrors, setLineErrors] = useState<{ text: string; byLine: Record<number, string> } | null>(null);
-  const serviceQuery = useSubscriptionService();
 
   const {
     control,
@@ -76,6 +75,7 @@ export function CreateUserDialog({ open, onOpenChange, onCreated, onBatchCreated
   const scope = transportScope(nodes, values.node_ids);
   const draft = useDraft<UserFormValues>('user-create', { ...values, import_text: '' }, { initial: NEW_USER, open });
   const mode = values.mode;
+  const serviceQuery = useSubscriptionService(open && mode === 'shared');
   const importCount = mode === 'import' ? parseImport(values.import_text).ready.length : 0;
   const shownLineErrors = lineErrors && lineErrors.text === values.import_text ? lineErrors.byLine : {};
 

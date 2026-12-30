@@ -350,3 +350,13 @@ WHERE s.id IN (
   SELECT b.id FROM key_stats_snapshots b
   WHERE b.taken_at < sqlc.arg('before') ORDER BY b.taken_at LIMIT sqlc.arg('batch')
 );
+
+-- Half-hour intervals with an actual reading, oldest first. Silence may
+-- also mean monitoring was unavailable, so this is not an uptime estimate.
+-- name: NodeReportingIntervals :many
+SELECT node_id,
+       floor(extract(epoch FROM (taken_at - sqlc.arg('since')::timestamptz)) / 1800)::int AS bucket
+FROM node_stats_snapshots
+WHERE taken_at >= sqlc.arg('since') AND taken_at < sqlc.arg('until_at')::timestamptz
+GROUP BY node_id, 2
+ORDER BY node_id, 2;

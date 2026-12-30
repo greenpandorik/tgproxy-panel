@@ -222,7 +222,9 @@ describe('NodesPage online column', () => {
     render(wrap(<NodesPage />));
 
     expect(screen.getByRole('columnheader', { name: 'People online' })).toBeInTheDocument();
-    const online = (name: string) => within(rowOf(name)).getAllByRole('cell')[1];
+    const peopleIndex = screen.getAllByRole('columnheader').indexOf(screen.getByRole('columnheader', { name: 'People online' }));
+    expect(peopleIndex).toBeGreaterThan(1);
+    const online = (name: string) => within(rowOf(name)).getAllByRole('cell')[peopleIndex];
     expect(online('n1')).toHaveTextContent('≈ 3');
     expect(online('n1')).toHaveTextContent('connections: 17');
     expect(online('n2')).toHaveTextContent('—');

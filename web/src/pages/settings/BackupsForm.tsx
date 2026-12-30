@@ -295,7 +295,7 @@ export function BackupsForm() {
                         min={1}
                         max={60}
                         className="mono text-mono"
-                        {...register('keep')}
+                        {...register('keep', { valueAsNumber: true })}
                         aria-invalid={!!errors.keep}
                         aria-describedby="backup-schedule-keep-hint"
                       />
@@ -312,7 +312,7 @@ export function BackupsForm() {
             </Panel>
           </Arriving>
 
-          <FormFooter>
+          <FormFooter dirty={isDirty} pending={isSubmitting} onCancel={() => reset()}>
             <Button type="submit" disabled={isSubmitting || !isDirty}>
               {t('common.save')}
             </Button>

@@ -1,9 +1,12 @@
-import { UserPlus } from 'lucide-react';
+import type { MonitoringRange } from '@/api/monitoring';
+import { isWaiting } from './nodes/nodeDisplay';
+import { ConnectionGuide, ServerNotice } from './dashboard/ConnectionGuide';
+import { ChevronRight, UserPlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
-import { useDashboardSummary, useDashboardTrends } from '@/api/dashboard';
+import { reportingFor, useDashboardSummary, useDashboardTrends } from '@/api/dashboard';
 import { useNodes } from '@/api/nodes';
 import { useAuth } from '@/auth/AuthProvider';
 import { ErrorState } from '@/components/common/ErrorState';
@@ -53,11 +56,18 @@ export function DashboardPage() {
 
   const summaryQuery = useDashboardSummary();
   const nodesQuery = useNodes();
-  const trendsQuery = useDashboardTrends();
+  const [range, setRange] = useState<MonitoringRange>('24h');
+  const trendsQuery = useDashboardTrends(range);
 
   const summary = summaryQuery.data;
   const trends = trendsQuery.data;
   const nodes = nodesQuery.data?.items ?? [];
+  const attention =
+    nodes.find((n) => n.status === 'offline' && !isWaiting(n)) ??
+    nodes.find((n) => n.status === 'degraded') ??
+    nodes.find(isWaiting);
+  const first = nodes.length > 0 && nodes.every(isWaiting) ? nodes[0] : null;
+  const hasLive = nodes.some((n) => n.status === 'online' || n.status === 'degraded');
   const loading = summaryQuery.isLoading || nodesQuery.isLoading;
   const failed = summaryQuery.isError || nodesQuery.isError;
   const header = <PageHeader title={t('dashboard.title')} actions={<HelpButton topic="dashboard" />} />;
@@ -92,52 +102,71 @@ export function DashboardPage() {
     <>
       <PageHeader
         title={t('dashboard.title')}
-        description={
-          <>
-            {t('workspace.home_hint')} <UpdatedAgo at={summaryQuery.dataUpdatedAt} />
-          </>
-        }
         actions={
           <>
             <HelpButton topic="dashboard" />
-            {isWriter && (
+            {isWriter && !first && (
               <Button nativeButton={false} render={<Link to="/users?create=1" />}>
                 <UserPlus />
-                {t('dashboard.manage_access')}
+                <span className="sm:hidden">{t('refresh.add')}</span>
+                <span className="hidden sm:inline">{t('dashboard.manage_access')}</span>
               </Button>
             )}
           </>
         }
       />
 
-      <div className={`${ENTER_CLASS} grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]`} style={enterDelay(0)}>
-        <AttentionInbox />
-        <DashboardMetrics
-          loading={loading}
-          nodesOnline={summary?.nodes.online}
-          nodesTotal={summary?.nodes.total}
-          nodesDown={nodes.filter((n) => n.status === 'offline').map((n) => n.name)}
-          keysActive={summary?.keys.active}
-          keysTotal={summary ? summary.keys.total - summary.keys.revoked : undefined}
-          people={summary?.people_online}
-          people15m={summary?.people_online_15m}
-          peopleSeries={(trends?.people ?? []).map((p) => p.people_online)}
-          connections={summary?.sessions_live}
-          traffic={trends?.traffic_24h}
-          trafficBefore={trends?.traffic_prev_24h}
-        />
+      <div className={ENTER_CLASS} style={enterDelay(0)}>
+        {first ? (
+          <ConnectionGuide node={first} writer={isWriter} />
+        ) : (
+          <DashboardMetrics
+            loading={loading}
+            nodesOnline={summary?.nodes.online}
+            nodesTotal={summary?.nodes.total}
+            nodesDown={nodes.filter((n) => n.status === 'offline' && !isWaiting(n)).map((n) => n.name)}
+            keysActive={summary?.keys.active}
+            keysTotal={summary ? summary.keys.total - summary.keys.revoked : undefined}
+            people={hasLive ? summary?.people_online : undefined}
+            people15m={summary?.people_online_15m}
+            trends={trends}
+            chartLoading={trendsQuery.isLoading || trendsQuery.isPlaceholderData}
+            chartError={trendsQuery.isError}
+            range={range}
+            onRange={setRange}
+            notice={attention && <ServerNotice node={attention} writer={isWriter} />}
+            connections={hasLive ? summary?.sessions_live : undefined}
+            traffic={trends?.traffic_24h}
+            trafficBefore={trends?.traffic_prev_24h}
+          />
+        )}
       </div>
-
-      <section aria-labelledby="servers-title" className={`${ENTER_CLASS} space-y-3`} style={enterDelay(1)}>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 id="servers-title" className="text-title text-foreground">
-            {t('nodes.title')}
-          </h2>
-          {isWriter && nodes.length > 1 && <p className="text-label text-mute">{t('nodes.reorder_hint_cards')}</p>}
-        </div>
-        {loading ? <CardsSkeleton /> : <ServerCards nodes={nodes} writer={isWriter} />}
-      </section>
-
+      <AttentionInbox hideEmpty />
+      {(!first || nodes.length > 1) && (
+        <section
+          aria-labelledby="servers-title"
+          className={`${ENTER_CLASS} overflow-hidden rounded-surface border border-hairline bg-card`}
+          style={enterDelay(1)}
+        >
+          <div className="flex items-center justify-between gap-2 px-4 py-4 sm:px-6">
+            <h2 id="servers-title" className="text-title text-foreground">
+              {t('nodes.title')}
+              <span className="ml-2 text-body font-medium text-mute">{nodes.length}</span>
+            </h2>
+            <Link className="inline-flex items-center gap-1 text-label text-brand-ink hover:underline" to="/nodes">
+              {t('refresh.all_servers')}
+              <ChevronRight size={15} />
+            </Link>
+          </div>
+          {loading ? <CardsSkeleton /> : <ServerCards nodes={nodes} writer={isWriter} reporting={reportingFor(trendsQuery)} />}
+        </section>
+      )}
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <p className="text-label text-mute">
+          <UpdatedAgo at={summaryQuery.dataUpdatedAt} />
+        </p>
+        {!first && <span className="hidden text-label text-mute md:block">{t('refresh.coverage_help')}</span>}
+      </div>
       <HistorySection nodes={nodes} jobs={(summary?.recent_jobs ?? []).slice(0, RECENT_JOBS_LIMIT)} />
     </>
   );

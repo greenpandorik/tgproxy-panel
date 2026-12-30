@@ -9,7 +9,7 @@ export const DASH = '—';
 export const INFINITY = '∞';
 
 export function nodeStatus(node: Node): Status {
-  return node.status;
+  return isWaiting(node) ? 'pending' : node.status;
 }
 
 /** People online at a sample, or its connections for history recorded before people were counted. */
@@ -88,4 +88,9 @@ export function telemtUpdateTarget(
   const current = telemtVersion(node);
   if (pinned && current) return sameTelemtVersion(current, pinned) ? '' : pinned;
   return node.telemt_update_available ?? '';
+}
+
+// Registration sets the server offline until its first heartbeat arrives.
+export function isWaiting(node: Pick<Node, 'status' | 'last_seen_at'>): boolean {
+  return node.status === 'pending' || (node.status === 'offline' && !node.last_seen_at);
 }

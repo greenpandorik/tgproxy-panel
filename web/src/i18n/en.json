@@ -1525,1162 +1525,7 @@
     "section_notes": "Keep in mind",
     "example": "example",
     "more": "Read more in the setup guide",
-    "shortcut_hint": "? opens the help for the current page",
-    "topics": {
-      "dashboard": {
-        "title": "Overview",
-        "intro": "A summary of the whole proxy network: how many servers answer, how many keys work, how many people are connected right now and what went wrong. The numbers refresh on their own; the \"updated … ago\" stamp next to the title says how fresh they are.",
-        "fields": {
-          "nodes_online": {
-            "name": "Reachable servers",
-            "what": "How many servers respond out of all of them. Under the number: which server does not respond, or that every server does. A server silent for longer than the offline threshold counts as unavailable.",
-            "tip": "An offline server hands out nothing: clients bound only to it will not connect."
-          },
-          "keys_active": {
-            "name": "Active users",
-            "what": "Users with Active status; under the number, how many there are in all. The tile opens the user list."
-          },
-          "people": {
-            "name": "People online",
-            "what": "An estimate of how many people are connected right now. A personal user with at least one connection counts as one person; a shared user counts as many as the distinct IP addresses connected to it. So for a shared user, several people behind one router count as one, while one person's phone on mobile data and computer on Wi-Fi count as two. Someone connected to two servers counts once. tproxy servers count their WEB sessions instead. Updated every minute.",
-            "tip": "The tile's tooltip also shows how many people were online over the last 15 minutes."
-          },
-          "connections": {
-            "name": "Connections",
-            "what": "The line under the head count: TCP connections open right now on all servers that are online. One Telegram app holds several connections at once, usually 2 to 15, so there are always more connections than people."
-          },
-          "traffic": {
-            "name": "Traffic, 24 h",
-            "what": "How much traffic went through all servers over the last 24 hours, from stats snapshots, so it can lag a few minutes. A proxy restart does not reset the sum. Under the number is the change against the day before; it is left out until the panel holds history for that whole day."
-          },
-          "servers": {
-            "name": "Servers",
-            "what": "A card per server: people online, latency to Telegram, processor and memory load, and when the server last answered. Click a card to open the server. Owners and admins reorder servers by dragging a card by its handle; from the keyboard, Tab to the handle, press Space, use the arrows and press Space again. The order is shared: monitoring, the server list, the server choice for a user and the subscription page follow it."
-          },
-          "chart": {
-            "name": "People online over 24 hours",
-            "what": "How many people were online on each server over the last 24 hours. Each server has its own line; larger fleets group additional servers as Other. Offline servers appear gray. Where the history predates this panel version, the line shows connections. Open Monitoring for detailed charts."
-          },
-          "alerts": {
-            "name": "Needs attention",
-            "what": "Problems waiting for a person: which server, what happened, how long ago, and the button that fixes it. Mark read takes a problem off the list until it clears and happens again; it does not fix the cause. Tick several problems and mark the selected ones read, or use Mark all read. A problem that arrived after the page loaded stays on the list. Owners and admins can mark problems read.",
-            "tip": "The same events arrive in Telegram once notifications are on: Settings → Notifications and polling."
-          },
-          "jobs": {
-            "name": "Recent changes",
-            "what": "The latest apply jobs on the servers with their result and duration. An \"apply\" is the moment key and site changes are actually sent to a server."
-          }
-        },
-        "notes": {
-          "1": "A server that has not been installed yet shows as \"Pending\" and does not count as offline.",
-          "2": "Search and quick commands: ⌘K / Ctrl+K."
-        }
-      },
-      "nodes.list": {
-        "title": "Servers",
-        "intro": "A server is your VPS with its own domain, running the proxy. The panel installs everything it needs with one command and then manages it through an agent: keys, cover site, restarts. One panel, any number of servers in different countries; a key can be bound to several at once. Click a row to open the server: that is also where changes are applied, a new install command is issued and the server is deleted.",
-        "fields": {
-          "status": {
-            "name": "Status",
-            "what": "\"Online\" - the agent sent a heartbeat recently. \"Offline\" - no heartbeat for longer than the offline threshold (Settings → Notifications and polling). \"Degraded\" - the server answers but one of its services is down. \"Pending\" - the server was created, but the install command has not been run yet."
-          },
-          "online": {
-            "name": "People online",
-            "what": "An estimate of the people on the server right now, with its connections under it. A personal user with at least one connection is one person, a shared user counts as many as its distinct IP addresses; tproxy servers count WEB sessions. A dash means the server is offline or has sent nothing in the last three minutes."
-          },
-          "load": {
-            "name": "CPU and RAM",
-            "what": "Processor and memory load from the last heartbeat. Yellow from 80 %, red from 95 %. Keep headroom: an overloaded server adds latency for every client."
-          },
-          "versions": {
-            "name": "Versions",
-            "what": "Which telemt (or tproxy) and which agent the server runs. A yellow chip with an arrow means a newer one exists: for telemt the version the panel installs, for the agent the panel's own version. The agent is marked only when it is a minor release behind (2.14 with a 2.15 panel): patch releases often leave the agent unchanged."
-          },
-          "heartbeat": {
-            "name": "Last seen",
-            "what": "When the agent last checked in. \"never connected\" - the install has not run, or the script did not reach registration."
-          },
-          "order": {
-            "name": "Order",
-            "what": "Owners and admins drag a row by its handle, or a card on a phone; from the keyboard, Tab to the handle, press Space, use the arrows and press Space again. The order is shared across the panel: the overview, monitoring, the server choice for a user and the subscription page follow it. A new server goes last."
-          },
-          "telemt_update": {
-            "name": "Update telemt…",
-            "what": "A window for choosing which servers to update to the telemt version the panel pins. Search finds a server by name or host; Select outdated ticks every online server on an older version. Servers are updated one at a time in list order: before the swap each waits up to two minutes for live sessions to end, afterwards the panel checks it and watches it for a minute. An error stops the queue and the remaining servers stay as they were."
-          }
-        },
-        "notes": {
-          "1": "Applies run on their own every \"How often to apply changes\" (45 seconds by default). On a tproxy server every apply restarts the relay and drops live sessions; on a telemt server key changes go through the API without a restart.",
-          "2": "Servers and the panel must be separate servers: the proxy on a server takes ports 80 and 443.",
-          "3": "A server that stays \"offline\" usually cannot reach the panel's address (PANEL_PUBLIC_URL). On the VPS: journalctl -u tgwp-agent -n 100."
-        }
-      },
-      "nodes.create": {
-        "title": "New server",
-        "intro": "Here you describe the VPS that will become a panel server. The panel installs nothing yet: after creation it hands you one command to run on that server as root. Prepare the VPS first: clean Ubuntu 22.04+ or Debian 12+, a public IPv4, ports 80 and 443 free, and an A record for the domain that already points at this server.",
-        "fields": {
-          "name": {
-            "name": "Name",
-            "what": "What the server is called in the panel and its lists. Any text, seen only by you and the other admins. Required.",
-            "example": "Amsterdam-1",
-            "tip": "Name by location or provider: this is the name you pick servers by when issuing a key."
-          },
-          "hostname": {
-            "name": "Host",
-            "what": "The server's domain. The certificate is issued for it and every client link points at it. Lowercase letters, digits, hyphens and dots only; at least one dot; no https:// and no path; each part between dots is 1-63 characters and neither starts nor ends with a hyphen; 253 characters in total. Must be unique across servers.",
-            "example": "ams1.example.com",
-            "tip": "The A record for this domain must point at the server's IP BEFORE you run the install command: the script checks that first and cannot get a certificate without it."
-          },
-          "engine": {
-            "name": "Engine",
-            "what": "telemt (default) - one process: clients get both a WEB link (through the server's site on 443) and a regular Fake-TLS link on a separate port; per-key quotas, speed limits and traffic. tproxy - the classic tproxy-server + MTProxy pair: WEB links only, no per-key limits, every apply restarts the relay. The engine cannot be changed later - only by reinstalling the server.",
-            "tip": "Unless you have a reason to pick tproxy, keep telemt: it covers every official Telegram client and its WEB mode is the same."
-          },
-          "tls_domain": {
-            "name": "Fake-TLS domain",
-            "what": "telemt only. The domain the Fake-TLS port masquerades as: to the ISP the client looks like an ordinary HTTPS connection to that site, and anyone probing the port without a secret sees the real site. Same spelling rules as the host. Defaults to the server's own host, and that is the right choice: it already has a real cover site and a valid certificate.",
-            "example": "ams1.example.com",
-            "tip": "A foreign domain only works if it is a real site answering HTTPS on port 443 with a valid certificate, and the server can reach it. A domain with no site on 443 breaks the masking: telemt takes the TLS fingerprint with a real connection and will not activate its config without one."
-          },
-          "classic_port": {
-            "name": "Fake-TLS port",
-            "what": "telemt only. The port on which the server accepts classic MTProto (Fake-TLS) connections. 1024 to 65535; 80 and 443 belong to the server's web server. Default 8443.",
-            "example": "8443",
-            "tip": "The port must be open in the VPS firewall and at the provider. It is baked into every Fake-TLS link, so changing it later means reissuing links."
-          },
-          "acme_email": {
-            "name": "E-mail for Let's Encrypt",
-            "what": "Contact address for certificate issuance: Let's Encrypt writes to it when a certificate fails to renew. Must be a valid address; it goes into the install script and Caddy's config on the server.",
-            "example": "admin@example.com"
-          },
-          "public_ip": {
-            "name": "Public IP",
-            "what": "The server's IPv4 address. Optional: a telemt server detects it during install. If set, the install script and \"Check from the panel\" compare the domain's A record against it.",
-            "example": "203.0.113.10",
-            "tip": "Set it when the server has several addresses or sits behind NAT with a forwarded public IP - auto-detection may pick the wrong one there."
-          }
-        },
-        "notes": {
-          "1": "The panel and the server are different servers. On the panel's server ports 80/443 are taken by the panel itself.",
-          "2": "Order: A record → create the server here → run the command on the VPS → a minute later the server is \"online\". If the record came later, just run the same command again.",
-          "3": "After install the server must be able to reach its own public address on port 443 (that is how Fake-TLS masking works). Check from the server itself: curl -sSI https://<server host>/ should return the site's response."
-        }
-      },
-      "nodes.install": {
-        "title": "Install command",
-        "intro": "The one line that turns a clean VPS into a panel server: installs the proxy, the Caddy web server and the agent, obtains a Let's Encrypt certificate and registers the server in the panel. Run it on the VPS as root; it usually takes a minute or two.",
-        "fields": {
-          "command": {
-            "name": "Command",
-            "what": "curl downloads a personal script by one-time token and pipes it into bash. Copy it whole and paste into the server's terminal (SSH as root, or via sudo).",
-            "example": "curl -fsSL https://panel.example.com/api/v1/install/<token>.sh | sudo bash"
-          },
-          "expires": {
-            "name": "Valid until",
-            "what": "The token lives 24 hours and is spent exactly once - at the registration step. If it has expired, open the server and press \"Show install command\": the panel mints a new one."
-          },
-          "preflight": {
-            "name": "Pre-flight checks",
-            "what": "The script first checks: x86_64, systemd, that the panel is reachable from this server, the public IP, that the domain's A record points here, and that ports 80, 443 and the Fake-TLS port are free. A failed DNS or ports check shows a menu: [r] re-run, [c] continue anyway, [q] quit.",
-            "tip": "The most common stop is an A record that has not propagated yet or points elsewhere. Fix the record in another window and press r."
-          },
-          "installs": {
-            "name": "What gets installed",
-            "what": "For telemt: the pinned telemt binary (sha256 verified), Caddy for TLS on 443, the tgwp-agent, the cover site, nftables rules, network sysctls (BBR, short keepalives). For tproxy: the pinned tproxy-server commit, the official MTProxy, Caddy and the agent. The script then waits up to two minutes for https://<host>/ to answer with a valid certificate and only then registers the server."
-          },
-          "regenerate": {
-            "name": "Running it again",
-            "what": "If the script failed before the \"Registration\" step (usually while waiting for the certificate), fix the cause and run the same command again: installed packages are reused and the token is still unspent. \"Show install command\" on the server page mints a new token, and the previous command stops working."
-          }
-        },
-        "notes": {
-          "1": "Server requirements: clean Ubuntu 22.04+ or Debian 12+, x86_64, root, public IPv4, ports 80 and 443 free. The script does not touch the firewall - open the ports yourself (for telemt, the Fake-TLS port too).",
-          "2": "Without a terminal (a cloud console that just runs the script) a failed check makes it exit. To continue anyway: curl … | sudo TGWP_SKIP_PREFLIGHT=1 bash.",
-          "3": "The error message ends with the last 30 lines of the Caddy or telemt journal - the answer is usually there."
-        }
-      },
-      "nodes.check": {
-        "title": "Check from the panel",
-        "intro": "From its own side, the panel walks the same steps a Telegram client takes when connecting: resolve the domain, knock on the ports, verify the certificate and the site. Run it after install, after a DNS change, and whenever \"the server is online but clients cannot connect\".",
-        "fields": {
-          "dns_a": {
-            "name": "DNS record",
-            "what": "The server's domain resolves to an IP address. If the server has a public IP set, the record must point exactly there. Fails when the record is missing, not propagated yet, or points at another server."
-          },
-          "tcp_80": {
-            "name": "Port 80 (HTTP)",
-            "what": "The port is open from outside. Let's Encrypt needs it to issue and renew the certificate. A failure is usually the VPS or provider firewall."
-          },
-          "tcp_443": {
-            "name": "Port 443 (HTTPS)",
-            "what": "The port is open from outside - both the cover site and the clients' WEB connections go through it. If it is closed, the remaining probes are skipped."
-          },
-          "tls_cert": {
-            "name": "TLS certificate",
-            "what": "Port 443 presents a valid certificate for the server's domain. Fails when Caddy could not obtain one (most often DNS or port 80) or it has expired."
-          },
-          "pq_kex": {
-            "name": "Post-quantum key exchange",
-            "what": "Informational: whether Caddy on the server negotiates hybrid X25519MLKEM768 with modern clients. Does not affect the overall result."
-          },
-          "http_root": {
-            "name": "Site responds",
-            "what": "GET https://<host>/ returns the cover site's page. Without a working site the traffic to the server does not look like ordinary HTTPS - which is the whole point of the disguise."
-          },
-          "mask": {
-            "name": "Fake-TLS masking",
-            "what": "telemt only. The panel connects to the Fake-TLS port with the site name from \"Fake-TLS domain\" and no secret - as a prober would - and expects to see that domain's real certificate. A failure means the server cannot reach <Fake-TLS domain>:443 (port closed, a domain with no site, or the server not allowed to connect to its own public address).",
-            "tip": "From the server itself: curl -sSI https://<Fake-TLS domain>/ must return the site's response. If it does not, the problem is the VPS network, not the panel."
-          }
-        },
-        "notes": {
-          "1": "The check runs from the panel's server. If the panel has its own egress firewall, some probes will fail even though clients work fine.",
-          "2": "A red line with the detail \"expected 203.0.113.10\" means the A record does not point at the public IP set in the panel: fix either the record or the IP on the server."
-        }
-      },
-      "nodes.detail": {
-        "title": "Server page",
-        "intro": "Everything about one server on five tabs. A tproxy server has no Settings tab. \"Apply changes\" in the header sends the accumulated changes without waiting for the next cycle.",
-        "fields": {
-          "header": {
-            "name": "Header",
-            "what": "Status dot, name, domain with a copy button and tags: the telemt or relay version, the Fake-TLS port (domain:port when it masks behind another domain) and the agent version."
-          },
-          "apply": {
-            "name": "Apply changes",
-            "what": "Send the accumulated changes to the server now. The panel applies them on its own about once a minute anyway (set under Settings → Notifications and polling). On a telemt server keys go through the API without a restart; on a tproxy server the relay restarts and live sessions drop."
-          },
-          "tab_overview": {
-            "name": "Health",
-            "what": "At the top, what is wrong, if anything. Below, a line of key numbers: status, people online (click it for this server's users), processor and memory, latency to Telegram and the result of the checks. Under it, people online, processor and traffic over a day or a week, and rows that open on click: Telegram datacenters, Services, Server checks and WEB transport. Each row says in a few words how things are, and a row with a problem is already open. \"Check now\" runs the full check and the check from the panel."
-          },
-          "tab_settings": {
-            "name": "Settings",
-            "what": "The Fake-TLS address, port and domains, the public IP and the sponsor channel tag. Below, the WEB transport strategy and reliability with the route to Telegram are folded away, each row showing the current choice. Changing the Fake-TLS domain or port breaks links already handed out; nothing else does."
-          },
-          "tab_site": {
-            "name": "Cover site",
-            "what": "Which site an ordinary visitor of the server domain sees, a preview and a template switch. A new site reaches the server with the next apply."
-          },
-          "tab_blocklist": {
-            "name": "Blocklist",
-            "what": "Addresses and subnets the server refuses connections from. The list lives in the panel and returns to the server after a reboot or a reinstall."
-          },
-          "tab_maintenance": {
-            "name": "Maintenance",
-            "what": "The telemt and agent versions with the telemt update, actions (restart the proxy, the install command), the apply history, the users on the server with a check against the server (\"Compare with the server\" shows who exists only in the panel or only on the server) and, set apart, deleting the server."
-          },
-          "restart": {
-            "name": "Restart relay / telemt",
-            "what": "On the Maintenance tab. A forced restart of the proxy process; every current connection drops. Rarely needed: when the process hangs and the checks show the network is fine."
-          },
-          "install": {
-            "name": "Show install command",
-            "what": "On the Maintenance tab. Issues a new single-use token valid for 24 hours and shows the command. Use it to reinstall the agent or when the first install never reached registration. The old command stops working at once."
-          },
-          "logs": {
-            "name": "Service logs",
-            "what": "The panel shows no logs: read them on the server itself over SSH. Ready-made commands for the agent, telemt, caddy and tproxy are in the \"Server logs\" section of docs/runbook.md."
-          },
-          "delete": {
-            "name": "Delete server",
-            "what": "On the Maintenance tab. Removes the server from the panel together with its keys on it and bindings. The VPS itself is untouched: the proxy keeps running on the old configuration until you stop it. Keys bound only to this server are left without servers."
-          }
-        },
-        "notes": {
-          "1": "While the server is not connected, the top of Health says what to check on the server itself, and the rows with live data stay empty.",
-          "2": "A yellow status on a running server usually means one service is down: open Services on Health and read that service's logs on the server."
-        }
-      },
-      "nodes.listeners": {
-        "title": "Addresses and Fake-TLS",
-        "intro": "The telemt server's public address and the settings of its classic MTProto port. The Fake-TLS domain and port are baked into every Fake-TLS link already handed out (the domain sits inside the secret), so changing them is not a setting - it is reissuing links: after saving, the next apply rewrites the config, restarts telemt, drops connections, and every Fake-TLS link of this server stops working. WEB links are unaffected. Changing the public IP restarts telemt too, but leaves the links alone.",
-        "fields": {
-          "tls_domain": {
-            "name": "Fake-TLS domain",
-            "what": "The site the port masquerades as. The right choice is the server's own host: it has a real cover site and a certificate. A foreign domain is acceptable only if it is a real site answering HTTPS on 443 that the server can reach. Spelling rules as for the host: lowercase, with a dot, no scheme.",
-            "example": "ams1.example.com",
-            "tip": "After changing it, run \"Check from the panel\": the \"Fake-TLS masking\" line tells you whether the new domain works."
-          },
-          "tls_domains": {
-            "name": "Backup masking domains",
-            "what": "Extra domains the Fake-TLS port also masquerades as. Each one gives every key its own link, and the main link stays as it was. If a provider starts blocking the main domain by SNI, the user takes the link with another domain, with no need to reinstall the server. Saving restarts telemt but does not break links already handed out.",
-            "example": "www.example.org",
-            "tip": "Use real sites with HTTPS on 443 that the server can reach: telemt takes the TLS fingerprint of each domain at startup, and if one is unreachable the apply rolls back. Needs agent 2.9.2 or later."
-          },
-          "classic_port": {
-            "name": "Fake-TLS port",
-            "what": "1024 to 65535, except 80 and 443 (taken by Caddy). Must be open in the firewall. Default 8443.",
-            "example": "8443"
-          },
-          "public_ip": {
-            "name": "Public IP",
-            "what": "The IPv4 address the server is reachable at from the internet. telemt names it in the WEB vhost (public_addr) and \"Check from the panel\" compares the host's A record against it. The install script detects it and reports it at registration; correct it here when it picked the wrong one.",
-            "example": "203.0.113.10",
-            "tip": "It must be the address the A record points at. On a NAT host the interface address and the one the internet sees can differ - the installer shows both; \"connection refused\" on 80/443 means the wrong one is recorded."
-          }
-        },
-        "notes": {
-          "1": "Change these only as a last resort, and plan to send new links to everyone holding a Fake-TLS link of this server. Subscription pages update on their own.",
-          "2": "Saving only records the intent: the next apply (automatic, or the \"Apply now\" button) sends it to the server."
-        }
-      },
-      "nodes.dcs": {
-        "title": "Telegram datacenters",
-        "intro": "How the server sees Telegram's datacenters: the state of the direct route to them and the latency to each DC. The figures are not the panel's but telemt's own: it keeps a moving average of the latency to every DC and refreshes it with its own health checks. telemt servers only; tproxy does not report this.",
-        "fields": {
-          "route": {
-            "name": "Route",
-            "what": "The line above the table: the kind of route (the panel's is always direct), how many connections to Telegram succeeded out of all attempts, and how long ago telemt last checked the route. The dot beside it is the route's tone: green when all is well; yellow when the route is up but has been failing; red when telemt considers it down."
-          },
-          "connections": {
-            "name": "Connections",
-            "what": "telemt's counters since it started: successful and failed attempts to connect to Telegram. A growing share of failures at normal latency usually means the network between the server and Telegram, not the server itself."
-          },
-          "latency": {
-            "name": "Latency",
-            "what": "The moving average of the DC's response time in milliseconds over telemt's checks. Gray below 150 ms, yellow from 150, red from 400. A dash means the DC has not been measured yet.",
-            "tip": "A red DC does not mean the server is down: every user whose chats live in that DC feels the lag on this server. If it does not pass, move the keys to a server where that DC is green."
-          },
-          "ip_preference": {
-            "name": "IP preference",
-            "what": "Which address telemt chose for the DC, IPv4 or IPv6. It changes on its own from the check results; there is nothing to set by hand."
-          }
-        },
-        "notes": {
-          "1": "This is latency from the server to Telegram, not to the user. A server with green DCs that is far from its users is still slow for them.",
-          "2": "\"Not available on this engine\" is a tproxy server. \"telemt is not reporting datacenter data\" means telemt older than 3.5.7, or its upstream checks are disabled in its config."
-        }
-      },
-      "keys.list": {
-        "title": "Users",
-        "intro": "A user is access to the proxy for one person or for a group. Every user has a subscription link: the person opens it and connects the proxy step by step. Here you find, filter, open, turn off, extend and delete users, one at a time or in bulk.",
-        "fields": {
-          "chips": {
-            "name": "States above the list",
-            "what": "A row of buttons with counts: all users, active, expiring within 7 days, expired and turned off. Setting up and Revoked appear when there are any. The pressed button leaves only those in the list; All clears it."
-          },
-          "state": {
-            "name": "State",
-            "what": "\"Active\": access works. \"Waiting to apply\": the change has not reached the servers yet, usually under a minute. \"Turned off\": you paused the access. \"Expired\": the date has passed and access is off the servers, but it comes back when you extend the date. \"Revoked\": access is closed for good."
-          },
-          "type": {
-            "name": "Type",
-            "what": "Personal: one person's access, which you can turn off or revoke without touching anyone else. Shared: one link for a group; it is turned off or revoked for everyone at once."
-          },
-          "columns": {
-            "name": "Columns",
-            "what": "The Columns button hides and shows columns: activity, expiry, traffic for 30 days, servers, type, link and creation date. The choice is remembered in this browser.",
-            "tip": "The Activity column shows whether the person is online and from about how many devices (distinct IP addresses), with their connections below; when offline, when they last connected. Only telemt servers count this. For a shared user the devices are distinct IP addresses across all servers, which is roughly the number of people; the split by server and the chart are on the Statistics tab of its window."
-          },
-          "search": {
-            "name": "Search and filters",
-            "what": "Search by name, contact, note and short address. Filters narrows the list by type and server; an active filter shows next to the state buttons, and its cross removes it. A link like /users?node=<id> opens the users of one server, and /users?user=<id> opens one user."
-          },
-          "open": {
-            "name": "User window",
-            "what": "Click anywhere on a row: it lights up and shows an arrow at its end, and a click opens the user window. The checkbox, the copy button and the \"…\" menu on the row work on their own. The menu copies the subscription link, extends by a month, turns access off or on, and deletes the user."
-          },
-          "pages": {
-            "name": "Pages",
-            "what": "Under the list it says which rows are shown, for example \"Showing 26–50 of 132\". Rows per page picks 25, 50 or 100, and the choice is remembered in this browser. The page number is in the address, so the browser's Back returns to the previous page. Changing a filter or the search goes back to the first page."
-          },
-          "bulk": {
-            "name": "Bulk actions",
-            "what": "Tick several rows: Extend sets one new date for all, Turn off and Turn on pause and resume access, Revoke access and Delete apply to all at once, up to 500 at a time. Deleting cannot be undone; revoking keeps the entry in the list."
-          }
-        },
-        "notes": {
-          "1": "Changes reach people after the server applies them: on a schedule, every 45 seconds by default, or with Apply now on the server page. telemt applies without a restart, tproxy restarts its relay.",
-          "2": "A server has a limited number of places, 128 by default. When they run out, the panel refuses and names the server.",
-          "3": "Viewers see the list but not the links or secrets."
-        }
-      },
-      "keys.create": {
-        "title": "New user",
-        "intro": "Three tabs, three ways to give access: One person, Shared access for a group on one link, and Several users at once. The subscription link is created automatically, and the user window opens afterwards so you can copy and send it right away.",
-        "fields": {
-          "tabs": {
-            "name": "Tabs",
-            "what": "One person: personal access. Shared access: one link for a group; only shared access has a short address. Several: a series of personal users named prefix-1, prefix-2 and so on. Move in: people from another panel with their own secrets."
-          },
-          "label": {
-            "name": "Name",
-            "what": "What the user is called in the panel: the person's name or the group's. Required. Never shown to people or put in the link.",
-            "example": "Maria S.",
-            "tip": "You will search by it later: write it so that in a year you still know who it was for."
-          },
-          "owner_label": {
-            "name": "Contact",
-            "what": "Optional. How to reach the person: Telegram username, phone or e-mail. The list search finds it.",
-            "example": "@maria"
-          },
-          "sub_slug": {
-            "name": "Short address",
-            "what": "Shared access only, optional. Instead of a long link you get a short one like …/s/team that is easy to dictate and remember. 3-32 characters: lowercase Latin letters, digits and dashes, not starting or ending with a dash.",
-            "example": "sales"
-          },
-          "expires_at": {
-            "name": "Access until",
-            "what": "No end date by default. Untick it and pick a date, or press +1 month, +3 months or +1 year. When the date passes, access is taken off the servers, and extending the date brings it back.",
-            "example": "2026-12-31 23:59"
-          },
-          "nodes": {
-            "name": "Servers",
-            "what": "Tick at least one. The subscription page shows the person every ticked server. Next to each server you see how many places are taken; a full server cannot be picked.",
-            "tip": "You can add or remove servers later in the user window."
-          },
-          "carrier_mode": {
-            "name": "Transport",
-            "what": "Chosen automatically on telemt servers. A mode is only picked for legacy tproxy servers: HTTPS is the most compatible, WebSocket is faster, and the \"lanes\" variants open a separate connection per stream.",
-            "tip": "On tproxy start with HTTPS and change it only if people report slowness or drops."
-          },
-          "limits": {
-            "name": "Limits",
-            "what": "Traffic quota, speed, number of IP addresses and connections. telemt enforces them, so they are available when a telemt server is among the chosen ones. tproxy servers have Additional limits. An empty field means no limit."
-          },
-          "note": {
-            "name": "Note",
-            "what": "Free text for you and your colleagues: who asked, what is paid until when. Never shown to people and never on the subscription page."
-          }
-        },
-        "notes": {
-          "1": "A new user starts working once the server applies the change, usually within a minute.",
-          "2": "On a telemt server a user has two direct links, WEB and Fake-TLS; on a tproxy server only WEB. The subscription page picks the one that fits the device."
-        }
-      },
-      "keys.transport": {
-        "title": "Transport",
-        "intro": "How the person's Telegram talks to the server. On telemt this belongs to the server and the network, not to the user: nothing is pinned to a particular person.",
-        "fields": {
-          "automatic": {
-            "name": "Automatic choice",
-            "what": "On telemt servers the transport is negotiated per connection. The server tries the options in order and remembers what worked on that network, so there is nothing to choose in the user window.",
-            "tip": "If someone sees slow or dropping connections, look at the server and the network: start from the server check."
-          },
-          "order": {
-            "name": "Negotiation order",
-            "what": "Fastest first, most compatible last. Once an option works, the server remembers it instead of walking the list again for every connection.",
-            "example": "WebSocket lanes → WebSocket → HTTPS lanes → HTTPS"
-          },
-          "legacy": {
-            "name": "Legacy tproxy servers",
-            "what": "tproxy negotiates nothing, so its carrier mode is set here and goes into the profile on the server. With servers of both engines selected, only the tproxy ones get the mode.",
-            "tip": "For tproxy start with HTTPS and change it only if users complain about speed or drops."
-          }
-        },
-        "notes": {
-          "1": "None of this affects the Fake-TLS link: telemt only, and it works differently."
-        }
-      },
-      "keys.batch": {
-        "title": "Several users",
-        "intro": "Creates several personal users with the same settings: servers, expiry, limits. Names follow the pattern prefix-number. Handy when you hand out access one per person and do not know the names yet. The panel checks that every server has room and creates either all of them or none.",
-        "fields": {
-          "prefix": {
-            "name": "Prefix",
-            "what": "Required. The start of every user's name; a dash and a number are added.",
-            "example": "vip → vip-1, vip-2, …"
-          },
-          "count": {
-            "name": "Count",
-            "what": "From 1 to 100 at a time. Each takes one place on every chosen server.",
-            "example": "25"
-          },
-          "result": {
-            "name": "Result",
-            "what": "Afterwards the panel lists the users, each with a button to copy the subscription link and Open. Download all links gives a text file: subscription links first, one line per person, then the direct links per server."
-          }
-        },
-        "notes": {
-          "1": "If a server has fewer places than users in the series, the panel refuses the whole series and names the server. Lower the count or drop the server.",
-          "2": "Users from a series are ordinary users: you can rename, turn off or extend them one by one later."
-        }
-      },
-      "keys.import": {
-        "title": "Move users in",
-        "intro": "Brings people over from another panel or proxy together with their secrets, so the links they have in Telegram stay the same. Everyone gets the same settings: servers, expiry, limits. The panel checks every line and the room on each server and creates either all of them or none.",
-        "fields": {
-          "list": {
-            "name": "List",
-            "what": "Paste an export from the old panel, the [access.users] section of a telemt config, or plain links. Empty lines and lines starting with # or [ are skipped. Below the box you see what the panel made of each line.",
-            "example": "ivan: 0123456789abcdef0123456789abcdef"
-          },
-          "name": {
-            "name": "Name",
-            "what": "Whatever comes before the secret. Without a name, as with a bare link, the panel names the user after the start of the secret; you can rename later. Text after the secret becomes the contact.",
-            "example": "Anna: <secret> : @anna"
-          },
-          "secret": {
-            "name": "Secret",
-            "what": "32 hex characters. From links prefixed with ee or dd the panel takes the secret out itself, and from ee links the masking domain too. A secret another panel user already has, or one repeated in the list, is refused."
-          },
-          "move": {
-            "name": "Moving",
-            "what": "Old links point at the old address and port. Point that address at the new server, keep the port, and make the masking domain of the old Fake-TLS links the server's main or backup domain."
-          }
-        },
-        "notes": {
-          "1": "Up to 500 people at a time. Each takes a place on every chosen server.",
-          "2": "Once moved they are ordinary users: you can rename, turn off or extend them, or give them a new secret."
-        }
-      },
-      "keys.limits": {
-        "title": "User limits",
-        "intro": "Two sets of ceilings. The first five are enforced by telemt on the server - they work only on telemt servers and change without a restart. The rest are WEB-transport ceilings on sessions and streams, enforced by the relay. An empty field or 0 always means no limit (for the WEB-transport ones: the server's default).",
-        "fields": {
-          "quota_gb": {
-            "name": "Traffic quota, GB",
-            "what": "Total traffic the user may transfer, up plus down. A gigabyte here is 1024³ bytes, as in the Traffic column. Once the quota is used up, telemt stops serving the user. Maximum 100 TB, as a typo guard.",
-            "example": "50",
-            "tip": "Fractions are fine: 0.5 is 512 MB."
-          },
-          "rate_up_mbit": {
-            "name": "Upload speed, Mbit/s",
-            "what": "Speed ceiling from the client to Telegram's servers. A megabit here is 1,000,000 bits per second, as in ISP plans. 10 Mbit/s ≈ 1.25 MB/s.",
-            "example": "20"
-          },
-          "rate_down_mbit": {
-            "name": "Download speed, Mbit/s",
-            "what": "Speed ceiling from Telegram to the client - that is media and file downloads. 20-50 Mbit/s is usually enough for comfortable video.",
-            "example": "100"
-          },
-          "max_unique_ips": {
-            "name": "Max unique IPs",
-            "what": "From how many different IP addresses the access may be used at the same time. A simple way to keep shared access from spreading across the internet. Up to 1,000,000.",
-            "example": "3",
-            "tip": "One person on a phone with mobile data changes IP often; give personal access at least 3-5. For shared access the limit has to be at least the number of people in the group."
-          },
-          "max_tcp_conns": {
-            "name": "Max connections",
-            "what": "How many TCP connections the user may hold open at once. A Telegram client opens several per device. Up to 1,000,000.",
-            "example": "64"
-          },
-          "max_sessions": {
-            "name": "Max sessions",
-            "what": "How many WEB sessions (roughly devices) the user may have open at the same time."
-          },
-          "max_streams": {
-            "name": "Max streams",
-            "what": "How many data streams (connections to Telegram's servers) the user may hold in total across all sessions."
-          },
-          "max_streams_per_session": {
-            "name": "Max streams per session",
-            "what": "The same, per session. Cannot exceed \"Max streams\"."
-          },
-          "max_pending_per_session": {
-            "name": "Max pending per session",
-            "what": "How many streams of one session may be in the connecting stage at once."
-          },
-          "max_backend_dials_in_flight": {
-            "name": "Max concurrent backend dials",
-            "what": "How many connections to Telegram's servers the relay may be opening for the user at the same time. Cannot exceed \"Max streams\"."
-          },
-          "new_sessions_per_minute": {
-            "name": "New sessions / min",
-            "what": "Rate limit: how many new sessions per minute may be opened. Protection against a leaked link that hundreds of clients try to use."
-          },
-          "new_sessions_burst": {
-            "name": "New sessions burst",
-            "what": "How many sessions may open in one burst above the per-minute rate - say, when the whole team connects at once in the morning."
-          },
-          "new_streams_per_minute": {
-            "name": "New streams / min",
-            "what": "As for sessions, but for data streams."
-          },
-          "new_streams_burst": {
-            "name": "New streams burst",
-            "what": "The allowed burst of new streams above the per-minute rate."
-          }
-        },
-        "notes": {
-          "1": "If the user is only on tproxy servers, the telemt limits are shown greyed out: nothing enforces them. They start working as soon as you add a telemt server.",
-          "2": "The WEB-transport limits are fine tuning. Leave zeros until you have a specific problem: a server's own defaults handle ordinary load.",
-          "3": "Every limit change reaches the server on the next apply."
-        }
-      },
-      "keys.detail": {
-        "title": "User window",
-        "intro": "Everything about one user in one window with four tabs. Main holds what you send to the person and the basic fields; the others hold access, limits and statistics. Save at the bottom saves every tab at once, servers included; changes reach the servers at the next apply.",
-        "fields": {
-          "header": {
-            "name": "Header",
-            "what": "Name, state, type, contact and whether the person is online: \"Online, ≈ 2 devices\" or when they were last seen. On the Main tab the panel says when access is waiting to apply, turned off, expired or revoked. A revoked user opens read-only."
-          },
-          "overview": {
-            "name": "Main",
-            "what": "The \"Access is on\" switch and four facts: expiry (red once it has passed, amber with less than a week left), traffic for 30 days, on how many of all servers the user is, and when they were last online. The creation date is at the bottom of the tab."
-          },
-          "subscription": {
-            "name": "Subscription link",
-            "what": "The main thing you send: one link to all of the person's servers; on its page they pick their device and connect step by step. The link is always visible: copy it, show the QR code or open the page to see what the person sees. Shared access with a short address shows the short link, with the full one below.",
-            "tip": "If the window says the link cannot be shown, it was made before the panel update. Press Issue a new link; the old one then stops opening."
-          },
-          "direct_links": {
-            "name": "Direct links",
-            "what": "The \"Direct proxy links\" row, with the number of links, opens t.me and tg:// links and QR codes for each server, WEB and Fake-TLS. They are useful when the person prefers not to use the subscription page."
-          },
-          "about": {
-            "name": "About the user and expiry",
-            "what": "Name, contact and note; shared access also has its short address. Below is the expiry with +1 month, +3 months, +1 year or No end date. The buttons extend from the current end date, or from today if that date has already passed."
-          },
-          "access": {
-            "name": "Access and servers",
-            "what": "The access type (chosen at creation and fixed), the servers as checkboxes in the same order as the server list, and the transport when some of the servers run tproxy."
-          },
-          "limits": {
-            "name": "Limits",
-            "what": "Traffic quota, speed, and the number of IP addresses and connections for telemt servers, plus the extended limits for tproxy. An empty field means no limit."
-          },
-          "people": {
-            "name": "People online",
-            "what": "Shared users only, at the top of the Statistics tab: how many people are online now, for example \"≈ 12,345\" (zero is written without \"≈\"), how many there were over the last 15 minutes, the connections, and the servers with the people on each and their share of the sum. Below is a chart of people online over 24 hours or 7 days, following the same range switch. A gap in the chart means the panel recorded nothing at that time.",
-            "tip": "For a shared user the panel counts distinct IP addresses across all servers. Several people behind one router or behind a mobile carrier's shared address count as one, and one person on a phone and a laptop in different networks counts as two. So the numbers are approximate. The history is kept for 30 days."
-          },
-          "stats": {
-            "name": "Statistics",
-            "what": "Connections right now, traffic over 24 hours or 7 days, and a chart for each server; a shared user has a People online block above them. Only telemt servers count these."
-          },
-          "save": {
-            "name": "Save",
-            "what": "Becomes active once you change something. If a field does not pass the check, the window switches to the tab with that field and marks the tab. If you close the window without saving, the panel offers the draft back next time."
-          },
-          "manage": {
-            "name": "More actions → Manage",
-            "what": "Turn off pauses access, Turn on brings it back. Change secret replaces the direct links while the subscription link stays the same: the person opens it and presses Connect again. New subscription link replaces the link, and the old one stops opening.",
-            "tip": "If a link reached the wrong people, issue a new subscription link and change the secret."
-          },
-          "danger": {
-            "name": "More actions → Danger zone",
-            "what": "Revoke access closes access for good; the user stays in the list for the record. Delete removes the user, their links and statistics. For a pause use Turn off."
-          }
-        },
-        "notes": {
-          "1": "Traffic and activity are counted only by telemt servers; on tproxy these values stay empty.",
-          "2": "While the state is Waiting to apply, the link is already shown but starts working after the server applies it, usually within a minute."
-        }
-      },
-      "keys.link": {
-        "title": "Direct links",
-        "intro": "With a direct link the person enables the proxy in Telegram with one tap. The window shows one block per server of the user. It is usually simpler to send the single subscription link from the user window: its page gathers every server and the steps for each device.",
-        "fields": {
-          "web": {
-            "name": "WEB",
-            "what": "A link of the form https://t.me/webproxy?server=<host>&secret=<secret>. The client goes through the server's site on port 443 - plain HTTPS to the network. Available on every server. Client support: Telegram Desktop stable, Android experimental, iOS not yet."
-          },
-          "fake_tls": {
-            "name": "Fake-TLS",
-            "what": "A link of the form https://t.me/proxy?server=<host>&port=<port>&secret=ee…. A classic MTProto proxy disguised as HTTPS; every official Telegram client on every platform understands it. telemt servers only; the port is the server's \"Fake-TLS port\".",
-            "tip": "For iOS users and older clients hand out Fake-TLS."
-          },
-          "tme_vs_tg": {
-            "name": "t.me and tg://",
-            "what": "The same thing in two forms. https://t.me/… opens from any browser or messenger and forwards into Telegram. tg://… is a direct link into the app; useful where t.me is blocked, but not clickable in some chats."
-          },
-          "qr": {
-            "name": "QR code",
-            "what": "The same link as an image: show it on screen or put it in a guide. The Telegram client on a phone opens it via the camera scanner. \"Download QR\" saves a PNG."
-          },
-          "clients": {
-            "name": "On the user's side",
-            "what": "Open the link → Telegram asks \"Enable proxy?\" → Connect. Verify: Settings → Data and Storage → Proxy. If the proxy will not connect, check the server's \"Prerequisite check\" first."
-          }
-        },
-        "notes": {
-          "1": "While the state is Waiting to apply, the link does not work yet: wait for the apply, usually under a minute.",
-          "2": "The link contains the secret: whoever sees it can connect. If it leaked, use More actions → Change secret in the user window.",
-          "3": "Viewers are not shown links."
-        }
-      },
-      "keys.extend": {
-        "title": "Extend access",
-        "intro": "Sets one new end date for every selected user. Handy when a group has paid for another month.",
-        "fields": {
-          "expires_at": {
-            "name": "New end date",
-            "what": "A date and time in your time zone, in the future. Replaces the previous date for every selected user, including those without one.",
-            "example": "2027-01-31 23:59"
-          }
-        },
-        "notes": {
-          "1": "You can extend users whose access has already expired: it comes back after the next apply.",
-          "2": "Revoked users cannot be extended."
-        }
-      },
-      "sites.templates": {
-        "title": "Site templates",
-        "intro": "Every server's domain must serve an ordinary, plausible website: to the ISP the proxy traffic then looks like visits to a site, and anyone opening the address sees a page rather than an error. A template is such a site: HTML plus files. The panel deploys a preset when a server is installed; here you pick another or write your own.",
-        "fields": {
-          "template": {
-            "name": "Template",
-            "what": "A card with the name, a \"Preset\" tag for built-in ones and the last change. Click the name to open the editor."
-          },
-          "preset": {
-            "name": "Preset",
-            "what": "Built-in templates. They cannot be deleted or renamed, but can be assigned to servers and duplicated as your own."
-          },
-          "duplicate": {
-            "name": "Duplicate as own",
-            "what": "Makes a copy under your name - the usual way to start your own site from a working base."
-          },
-          "delete": {
-            "name": "Delete",
-            "what": "Own templates only. Servers that already run it keep showing it until another one is assigned."
-          },
-          "assign": {
-            "name": "Assign to server",
-            "what": "In the editor - the \"Assign to server…\" button; on the server page - the \"Cover site\" tab. Every server gets a uniquified copy: block order, class and file names differ, so servers do not share a signature."
-          }
-        },
-        "notes": {
-          "1": "A template is at most 2 MB including files: it travels to the server inside every apply.",
-          "2": "A good template is boring: a small business card site, a personal page, documentation. Do not copy well-known sites."
-        }
-      },
-      "sites.editor": {
-        "title": "Template editor",
-        "intro": "HTML and files on the left, preview and validation on the right. The cover site lives on the server and must be fully self-contained: the relay forbids anything that pulls external resources or sends data out - otherwise the site would give the server away.",
-        "fields": {
-          "name": {
-            "name": "Template name",
-            "what": "How the template appears in the list and in the server page's selector. A preset's name cannot be changed.",
-            "example": "Design studio"
-          },
-          "html": {
-            "name": "HTML",
-            "what": "One whole page. Write styles and scripts right in <style> and <script> - on save the panel moves them into separate files. Not allowed: references to external resources (foreign CSS, fonts, images, scripts), inline handlers such as onclick, forms. Add images and fonts under \"Files\" and reference them by relative path."
-          },
-          "assets": {
-            "name": "Files",
-            "what": "Images, fonts, extra CSS/JS. A file's path is how you reference it from the HTML. Total template size with the HTML: up to 2 MB.",
-            "example": "./img/logo.svg"
-          },
-          "validate": {
-            "name": "Validate",
-            "what": "Runs the same checks as saving and lists the violations with what exactly to remove. A save with errors is refused."
-          },
-          "preview": {
-            "name": "Preview",
-            "what": "The page in a sandboxed frame - what a visitor to the server's domain sees. Check for broken images: they are the first sign of external references."
-          },
-          "save": {
-            "name": "Save",
-            "what": "Stores the template in the panel. Servers it is assigned to receive the new version on the next apply."
-          }
-        },
-        "notes": {
-          "1": "An unfinished template is kept as a draft and offered back next time you open it.",
-          "2": "Common offenders: Google Fonts, CDN scripts, analytics counters, <form>. Replace with local files or remove."
-        }
-      },
-      "sites.assign": {
-        "title": "Assign template to server",
-        "intro": "Pick a server and this template becomes its cover site. The panel marks the server as having pending changes; the site reaches the server on the next apply.",
-        "fields": {
-          "node": {
-            "name": "Server",
-            "what": "The server the template is assigned to. It gets its own uniquified copy: file and class names differ from other servers with the same template."
-          }
-        },
-        "notes": {
-          "1": "On a tproxy server the apply restarts the relay and drops live sessions; on a telemt server a site change also goes through an apply.",
-          "2": "The current template and its deployment status are on the server page → \"Cover site\" tab."
-        }
-      },
-      "monitoring": {
-        "title": "Monitoring",
-        "intro": "The summary and the server cards show what is happening now; the By server tab has charts over the chosen range. Values come from stats snapshots the panel takes from the servers regularly, so they can trail by a few minutes. The metrics export for Prometheus is in Settings → Integrations.",
-        "fields": {
-          "range": {
-            "name": "Range",
-            "what": "1 hour, 6 hours, 24 hours or 7 days. The longer the range, the coarser the averaging step."
-          },
-          "people": {
-            "name": "People online",
-            "what": "In the summary, how many people are online across all servers at once: someone connected to two servers counts once. On a telemt server's chart, how many people were on that server. A personal user with at least one connection is one person; a shared user counts as many as its distinct IP addresses. History recorded before this panel version has no such line."
-          },
-          "shared": {
-            "name": "Shared subscriptions",
-            "what": "In the summary, the shared users with the most people online right now, most first, up to eight; clicking one opens it. People are counted the same way as in the user window: distinct IP addresses across all servers, approximately. The block is hidden when there are no shared users."
-          },
-          "sessions": {
-            "name": "Live sessions",
-            "what": "tproxy only. How many client WEB sessions were open on the server at each moment. This is not an exact head count: depending on the client, one device may hold more than one session. tproxy reports nothing finer, so the panel counts people on such a server by its sessions."
-          },
-          "streams": {
-            "name": "Live streams",
-            "what": "Connections to Telegram's servers inside the sessions. Usually several times the sessions; a sharp rise at the same session count is a sign of one key being abused."
-          },
-          "traffic": {
-            "name": "Traffic",
-            "what": "The server's outbound and inbound traffic over the range. Useful to see when a server will hit its VPS plan's cap."
-          },
-          "connections": {
-            "name": "Connections (telemt)",
-            "what": "On telemt servers, the TCP connections telemt itself counts are shown instead of sessions and streams. One Telegram app holds several connections at once, usually 2 to 15, so there are more of them than people."
-          },
-          "worst_route": {
-            "name": "Slowest route to Telegram",
-            "what": "The highest latency to a Telegram data centre among the servers that are online, with the server and the DC number. Yellow from 150 ms, red from 400."
-          },
-          "certs": {
-            "name": "Certificates",
-            "what": "When the TLS certificate on port 443 of each server expires, as the last check read it; on online servers the check runs by itself every 15 minutes. Yellow with less than 14 days left, red once expired. Not available means no check has run yet."
-          },
-          "cards": {
-            "name": "Server cards",
-            "what": "For each server: people online, processor, memory, latency to Telegram, days left on the certificate, time since the last reboot, how long unapplied changes have waited and an available telemt update. A server that is not responding says since when and shows what was last known. The card order is shared across the panel; owners and admins change it by dragging a card by its handle."
-          }
-        },
-        "notes": {
-          "1": "A server with no data for the range was either just installed or offline: snapshots are taken from online servers only.",
-          "2": "Per-key statistics are in the key's drawer (telemt only)."
-        }
-      },
-      "audit": {
-        "title": "Activity log",
-        "intro": "Who did what and when in the panel: logins, key creation and revocation, server, settings and branding changes. The panel writes the entries itself; they cannot be edited or deleted from the UI. Use it to trace where a change came from and who issued a key.",
-        "fields": {
-          "action": {
-            "name": "Action",
-            "what": "Filter by action group: login, admins, servers, keys, templates, branding, settings, alerts."
-          },
-          "user": {
-            "name": "User",
-            "what": "The admin's username. \"system\" - the panel itself acted: an automatic apply, an expiry revocation, an alert."
-          },
-          "dates": {
-            "name": "From / To",
-            "what": "Range bounds in your time zone. Empty - unbounded."
-          },
-          "target": {
-            "name": "Target",
-            "what": "What was touched: the id of a key, server, template or profile."
-          },
-          "ip": {
-            "name": "IP",
-            "what": "The address the request came from. Behind a reverse proxy the panel takes it from X-Forwarded-For."
-          },
-          "details": {
-            "name": "Details",
-            "what": "Extra fields of the entry: the key name, what exactly changed, the result of a test message. Opened with \"Details\"."
-          }
-        },
-        "notes": {
-          "1": "Secrets and passwords never reach the log - only the fact of the action.",
-          "2": "Entries are part of the database backup like everything else."
-        }
-      },
-      "settings.panel": {
-        "title": "Server polling",
-        "intro": "Two numbers that decide how fast the panel reacts. Only the owner can change them; the values from .env (APPLY_INTERVAL, OFFLINE_AFTER) are the initial ones, overridden here without a restart.",
-        "fields": {
-          "apply_interval": {
-            "name": "How often to apply changes, s",
-            "what": "How often the worker checks the servers for unsent changes and sends them. 10 to 3600 seconds, default 45. A key created in the panel starts working no later than this interval.",
-            "example": "45",
-            "tip": "On tproxy servers every apply restarts the relay. If keys are issued often, a longer interval (120-300) means fewer restarts - the changes simply pile into one batch."
-          },
-          "offline_after": {
-            "name": "Offline after, s",
-            "what": "How many seconds without an agent heartbeat the panel waits before calling the server offline and raising an alert. 30 to 3600, default 90.",
-            "example": "90",
-            "tip": "Too small a threshold gives false alerts on any network hiccup; do not go below 60."
-          }
-        },
-        "notes": {
-          "1": "\"Apply now\" on a server and \"Apply everywhere\" in the command palette do not wait for the interval."
-        }
-      },
-      "settings.telegram": {
-        "title": "Telegram notifications",
-        "intro": "The panel messages Telegram when a server goes offline or comes back and when an apply on a server fails. You need your own bot and a chat for it to write to.",
-        "fields": {
-          "enabled": {
-            "name": "Enable notifications",
-            "what": "The master switch. The token and chat id are kept when it is off."
-          },
-          "bot_token": {
-            "name": "Bot token",
-            "what": "Create a bot with @BotFather (the /newbot command) and copy the token from its reply. The panel stores the token encrypted and never shows it again - the field only replaces it. \"Token set\" means one exists.",
-            "example": "123456789:AAH4kZ…-xyz"
-          },
-          "chat_id": {
-            "name": "Chat ID",
-            "what": "Where to write. For direct messages - your numeric id (ask @userinfobot); send your bot /start first, or it cannot message you. For a group - its id, a negative number; supergroups start with -100. Add the bot to the group.",
-            "example": "-1001234567890"
-          },
-          "test": {
-            "name": "Send a test message",
-            "what": "Sends a probe with the token and chat id as typed, without saving them. If it arrives, save. The test result is written to the activity log."
-          },
-          "language": {
-            "name": "Notification language",
-            "what": "Every Telegram notification, the test message included, arrives in the chosen language: Russian or English. The panel interface does not change."
-          }
-        },
-        "notes": {
-          "1": "\"chat not found\" - the bot cannot write to this chat: you never pressed /start in the DM, or the bot is not in the group.",
-          "2": "\"unauthorized\" - the token is wrong or was revoked in @BotFather."
-        }
-      },
-      "settings.integrations": {
-        "title": "Integrations",
-        "intro": "What connects the panel to other systems. These settings live in the panel's .env file, so the tab shows what is already on and how to turn on the rest.",
-        "fields": {
-          "prometheus": {
-            "name": "Metrics export",
-            "what": "The panel serves its metrics at /metrics in the Prometheus text format: servers and users by state, live sessions and people online. You can copy a Prometheus scrape job straight from the tab."
-          },
-          "token": {
-            "name": "METRICS_TOKEN",
-            "what": "A token from the panel's .env. Prometheus sends it in the Authorization: Bearer header. Without it /metrics is open to anyone, and the tab warns about that."
-          },
-          "node_metrics": {
-            "name": "Server metrics",
-            "what": "One server's relay metrics are served at /api/v1/nodes/{id}/metrics. That address needs a panel sign-in, so Prometheus does not collect it."
-          },
-          "grafana": {
-            "name": "Grafana dashboard",
-            "what": "A ready dashboard is in the repository at deploy/grafana/tgwp-panel.json. Import it into Grafana and pick your Prometheus data source."
-          },
-          "webhook": {
-            "name": "Alert webhook",
-            "what": "The panel can send the same alerts that go to Telegram as a POST to your HTTPS endpoint. The endpoint and the secret are set in .env as ALERT_WEBHOOK_URL and ALERT_WEBHOOK_SECRET, and the panel needs a restart afterwards.",
-            "tip": "Check the X-TGWP-Signature on your side and drop requests older than five minutes."
-          }
-        }
-      },
-      "settings.security": {
-        "title": "Password and 2FA",
-        "intro": "Your account's password and second factor. The panel is the one place from which access to every server can be issued, so right after install change the password and turn on two-factor authentication.",
-        "fields": {
-          "password": {
-            "name": "Change password",
-            "what": "Current password, new one (at least 10 characters) and its repeat. After the change every other session of this account is ended - other devices have to log in again."
-          },
-          "totp": {
-            "name": "Two-factor authentication",
-            "what": "One-time codes from an authenticator app (Google Authenticator, Aegis, 1Password and any other TOTP app). To enable: scan the QR code or type the key by hand, enter the code the app shows and your password. The section is hidden when the panel's .env has FEATURE_TOTP=false."
-          },
-          "recovery": {
-            "name": "Recovery codes",
-            "what": "Eight one-time codes the panel shows exactly once - right after enabling. Each stands in for an app code once. Save them in a password manager before closing the dialog."
-          },
-          "disable": {
-            "name": "Disable",
-            "what": "Requires the password and a current code. Afterwards the password alone logs you in and the recovery codes are deleted."
-          }
-        },
-        "notes": {
-          "1": "Lost both the app and the recovery codes: the owner resets 2FA on the panel's server with docker compose exec panel /app/panel admin totp-reset <username>.",
-          "2": "\"Invalid code\" with the right app is almost always a phone clock that drifted. Turn on automatic time."
-        }
-      },
-      "settings.admins": {
-        "title": "Admins",
-        "intro": "Accounts that can log in to the panel. Only the owner creates and deletes them. Give every person their own account - then the activity log says who did what.",
-        "fields": {
-          "username": {
-            "name": "Username",
-            "what": "At least 2 characters, unique. Cannot be changed later - only a new account can be created.",
-            "example": "maria"
-          },
-          "password": {
-            "name": "Password",
-            "what": "At least 10 characters. Tell it to the person and ask them to change it right away under Settings → Password and 2FA."
-          },
-          "role": {
-            "name": "Role",
-            "what": "Owner - everything, including panel settings, admins and backups. Admin - servers, keys, templates and branding, but not panel settings or accounts. Viewer - read only: no key links or secrets."
-          }
-        },
-        "notes": {
-          "1": "The last owner cannot be deleted, nor can you delete your own account.",
-          "2": "The first account is created by the installer or by panel admin create on the server - the same way you add an owner if all access is lost."
-        }
-      },
-      "settings.branding": {
-        "title": "Appearance",
-        "intro": "How the panel looks to admins and to users on the subscription page: name, logo, colours, texts. Settings are grouped into profiles; the active profile applies to everyone at once, no rebuild. It is handy to keep a \"live\" and a \"draft\" profile and switch.",
-        "fields": {
-          "profiles": {
-            "name": "Profiles",
-            "what": "\"Create from active\" copies the current settings and files under a new name. \"Activate\" turns a profile on for everyone. Any profile but the active one can be deleted. Unsaved changes are lost when switching profiles - the panel asks first."
-          },
-          "panel_name": {
-            "name": "Panel name",
-            "what": "Shown in the browser tab, the sidebar, the login page and the Telegram test message.",
-            "example": "Proxy Ops"
-          },
-          "logo": {
-            "name": "Logo",
-            "what": "PNG, JPEG, ICO or SVG up to 2 MB. SVG is stripped of scripts. Shown in the sidebar and on the login page. Empty - the built-in mark."
-          },
-          "favicon": {
-            "name": "Favicon",
-            "what": "The browser-tab icon, same formats and limit. Best square, 32×32 or SVG."
-          },
-          "login_bg": {
-            "name": "Login background",
-            "what": "The image on the left half of the login page. Empty - the brand pattern."
-          },
-          "primary_color": {
-            "name": "Primary colour",
-            "what": "The primary button and first chart-series color. Links, focus and active navigation use theme-adjusted shades for readability. Accepts #rgb or #rrggbb.",
-            "example": "#e8590c"
-          },
-          "accent_color": {
-            "name": "Accent colour",
-            "what": "The second chart series and secondary accents. #rgb or #rrggbb. Pick one distinguishable from the primary and from the green/yellow/red status colours.",
-            "example": "#2f9e8f"
-          },
-          "theme_default": {
-            "name": "Default theme",
-            "what": "Dark or light - for people who have not switched the theme themselves. A user's own choice is stored in their browser and wins."
-          },
-          "login_text": {
-            "name": "Login page text",
-            "what": "A short message under the \"Sign in\" heading: who the panel is for, where to ask for access."
-          },
-          "support_link": {
-            "name": "Support link",
-            "what": "Empty, or an address starting with http:// or https://. Shown on the login page and the subscription page.",
-            "example": "https://t.me/your_support"
-          },
-          "footer_text": {
-            "name": "Footer text",
-            "what": "The line at the bottom of the login page and the subscription page: company name, year."
-          },
-          "custom_css": {
-            "name": "Custom CSS",
-            "what": "Your styles on top of the theme. The panel strips dangerous fragments (external imports, expressions, scripts) and reports what it removed. Fonts and images from foreign domains cannot be loaded from here."
-          },
-          "personal": {
-            "name": "Personal preferences",
-            "what": "Theme (light, dark or system), density and sidebar state are saved in this browser. They do not change other users’ appearance. Reset restores the project theme, comfortable density and expanded sidebar."
-          },
-          "logo_dark": {
-            "name": "Dark theme logo",
-            "what": "Optional logo variant for a dark background. Used in navigation and on the login page; falls back to the main logo when not uploaded. The same formats and size limit apply."
-          }
-        },
-        "notes": {
-          "1": "Preview name, colors and CSS directly in the interface; wide screens also show a separate preview. Save commits these fields. Images save immediately after upload. Shared changes affect everyone only for the active profile.",
-          "2": "Check contrast: brand-coloured text on the dark ground must stay readable (aim for at least 4.5:1)."
-        }
-      },
-      "settings.backups": {
-        "title": "Backups",
-        "intro": "A backup is a dump of the whole panel database: servers, keys, secrets, settings, the activity log. Files live on the panel's server in the /data/backups/ volume. Owner only. Secrets in the dump stay encrypted with the MASTER_KEY from .env - without it a restored database is useless, so keep the key away from the server.",
-        "fields": {
-          "create": {
-            "name": "Create backup",
-            "what": "Dumps right now without stopping the panel. Takes seconds; a second run while one is in progress is refused."
-          },
-          "download": {
-            "name": "Download",
-            "what": "Downloads the .dump file to your computer. Take copies off the server regularly: a backup on the same disk does not survive losing the server."
-          },
-          "delete": {
-            "name": "Delete",
-            "what": "Removes the file from the panel's server. Copies you already downloaded stay with you."
-          },
-          "schedule_enabled": {
-            "name": "Back up nightly",
-            "what": "A daily scheduled backup. The oldest scheduled backups beyond the limit are deleted; manual ones are left alone."
-          },
-          "schedule_hour": {
-            "name": "Time",
-            "what": "The hour to run, in UTC, 0 to 23. Pick the quietest time.",
-            "example": "03:00 UTC"
-          },
-          "schedule_keep": {
-            "name": "Keep backups",
-            "what": "How many latest scheduled backups to keep, 1 to 60. 14 is two weeks of dailies.",
-            "example": "14"
-          },
-          "restore": {
-            "name": "Restore",
-            "what": "Not done from the UI: on the panel's server stop the panel and run docker compose run --rm panel db restore /data/backups/<file>.dump --yes, then start the panel. Requires the same MASTER_KEY the backup was made with."
-          }
-        },
-        "notes": {
-          "1": "Make a manual backup before upgrading the panel - the schedule never deletes it.",
-          "2": "Servers need no backup: the panel rebuilds their state with an apply after the database is restored."
-        }
-      },
-      "settings.subscription": {
-        "title": "Subscription page",
-        "intro": "The public page a person opens from a subscription link: server cards with connect buttons, links and QR codes. Here you choose what it shows and in which words. The live preview is on the right.",
-        "fields": {
-          "language": {
-            "name": "Page language",
-            "what": "\"Browser language\" by default: Russian for browsers set to Russian, Ukrainian, Belarusian or Kazakh, English for everyone else. Pick Russian or English to always open the page in it. Visitors can switch the language themselves either way."
-          },
-          "title": {
-            "name": "Title and greeting",
-            "what": "The text at the top of the page, separately for the Russian and English versions, since visitors can switch the language themselves. An empty field shows the standard text, which you see greyed out in it. Back to standard clears the field."
-          },
-          "buttons": {
-            "name": "Buttons",
-            "what": "The words on the Fake-TLS and WEB buttons, the lines under them and the support button's label. On every server the Fake-TLS button comes first and WEB second. Keep a mention that the WEB link does not work on iPhone in the line under it."
-          },
-          "links": {
-            "name": "Which links to show",
-            "what": "Fake-TLS works in every Telegram app, the WEB proxy only in Telegram Desktop and recent Android versions. Backup domains go into the server's Links and QR codes block."
-          },
-          "blocks": {
-            "name": "What else to show",
-            "what": "The access line under the title (\"Access is active until …\" or \"Access never expires\") and QR codes in the links block."
-          },
-          "support": {
-            "name": "Support button",
-            "what": "A button at the bottom of the page. Set its link here; an empty field falls back to the support link in Settings → Branding. Turned off, the button is not shown at all."
-          },
-          "servers": {
-            "name": "Servers on the page",
-            "what": "An unticked server appears on no subscription page, but keys on it keep working. Handy for hiding a test or a spare server."
-          }
-        }
-      },
-      "subscription.service": {
-        "title": "Subscription page service",
-        "intro": "Subscription pages can open on a domain of your own instead of the panel's: people never see the panel's domain, and if you like, the pages run on a separate server. Until you set this up, pages open on the panel's domain.",
-        "fields": {
-          "where": {
-            "name": "Where pages open",
-            "what": "\"On the panel domain\" keeps things as they were. \"On my own domain\" builds every link in the panel on the domain you enter. Old links on the panel domain redirect to the new one."
-          },
-          "domain": {
-            "name": "Domain",
-            "what": "Just the domain, without a path. It must point at the panel server or the service server and serve HTTPS. Save it once the domain is up, or new links will not open for a while.",
-            "example": "sub.example.com"
-          },
-          "hide": {
-            "name": "Do not open pages on the panel domain",
-            "what": "By default old links on the panel domain redirect to the new domain. This box turns that off too: the panel domain is never shown, but old links stop working."
-          },
-          "same_server": {
-            "name": "On the panel server",
-            "what": "The second domain points at the panel server. install.sh --update --sub-domain adds it to the panel's Caddy and gets a certificate. On that domain the panel serves only subscription pages."
-          },
-          "other_server": {
-            "name": "On another server",
-            "what": "A small separate service without a database. \"Get the install command\" gives one command with a token: it installs Docker, the service and Caddy with a certificate for your domain. The service gets data from the panel with the token and keeps the last copy of each page.",
-            "tip": "Ports 80 and 443 must be free on the new server, and it must reach the panel at the PANEL_PUBLIC_URL address."
-          },
-          "status": {
-            "name": "Service status",
-            "what": "Once a minute the service tells the panel it is online, with its version. If the version differs from the panel's, update the service with install.sh --subpage --update on its server."
-          }
-        },
-        "notes": {
-          "1": "\"New token\" turns the old one off: run the new command on the service server afterwards.",
-          "2": "The preview in Subscription → Page always opens on the panel."
-        }
-      }
-    }
+    "shortcut_hint": "? opens the help for the current page"
   },
   "preferences": {
     "title": "Personal preferences",
@@ -3234,5 +2079,123 @@
     "replacement_preparing": "Replacements preparing",
     "replacement_retiring": "Replacements retiring",
     "hint": "Short pool transitions and writer replacements are normal. Diagnostics flag prolonged transitions and sustained deficits; missing data does not confirm recovery."
+  },
+  "adminRefresh": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday",
+    "more": "More",
+    "audit": {
+      "result": "Result",
+      "all": "All events",
+      "successful": "Successful",
+      "errors": "Errors",
+      "success": "Success",
+      "error": "Error",
+      "unknown": "No result",
+      "ip": "IP address"
+    },
+    "settings": {
+      "cancel": "Discard changes",
+      "unchanged": "No changes",
+      "invalid": "Check the intervals",
+      "interval": "Apply interval",
+      "timeout": "Offline threshold",
+      "notifications": "Telegram notifications",
+      "alertsOn": "On",
+      "alertsOff": "Off"
+    },
+    "subscription": {
+      "restricted": "Only owners and administrators can view the domain, service and preview.",
+      "texts": "Texts",
+      "view": "Editor view",
+      "width": "Preview width",
+      "mobile": "Phone",
+      "desktop": "Desktop",
+      "language": "Preview language",
+      "example": "The preview uses sample access data. It contains no user keys."
+    }
+  },
+  "refresh": {
+    "quick_nav": "Quick navigation",
+    "more": "More",
+    "users_short": "Users",
+    "search": "Search panel",
+    "viewer_hint": "Viewer mode. You can search and view details.",
+    "cover_missing": "Preview unavailable",
+    "ip_hint": "Enter an IPv4 address such as 192.0.2.1 or leave this blank.",
+    "public_ipv4": "Public IPv4",
+    "status": "Status",
+    "online": "Online",
+    "telegram": "To Telegram",
+    "history": "Reports · 24h",
+    "coverage_help": "Each stripe marks a half hour with data. Gray means no samples.",
+    "coverage": "Data in {{intervals}} of 48 half-hour intervals. Gaps do not imply downtime.",
+    "no_history": "No data",
+    "state": "Status",
+    "pending": "Awaiting agent",
+    "first_report": "Awaiting report",
+    "range_1h": "1h",
+    "range_6h": "6h",
+    "range_24h": "24h",
+    "range_7d": "7d",
+    "needs_agent": "{{name}} is waiting for its agent",
+    "awaiting": "{{name}} is waiting for its first report",
+    "disconnected": "{{name}} is not responding",
+    "degraded": "{{name}} is degraded",
+    "continue": "Install agent",
+    "check": "Open diagnostics",
+    "first": "First connection",
+    "connect": "Connect {{name}}",
+    "waiting_hint": "Agent registered. Checks will start after its first report.",
+    "install_hint": "Server added. Install the agent and wait for the connection check.",
+    "ask_admin": "Ask a panel administrator to install the agent.",
+    "done": "Done",
+    "step_added": "Server added",
+    "hint_added": "{{name}} is registered in the panel.",
+    "step_install": "Agent installation",
+    "hint_install": "Open the install command in server settings and run it on the server.",
+    "registered": "The agent has registered.",
+    "step_verify": "Connection check",
+    "hint_verify": "Results will appear after the first agent report.",
+    "waiting": "Waiting for first connection",
+    "no_samples": "No samples yet. Server metrics will appear once connected.",
+    "prepare_hint": "Set up access in advance. Unfinished forms are saved in this browser.",
+    "prepare": "Prepare a user",
+    "resume": "Resume draft",
+    "add": "Add",
+    "all_servers": "All servers",
+    "all": "All statuses",
+    "server_search": "Server name or domain",
+    "awaiting_short": "Waiting for connection",
+    "open_check": "Check server {{name}}",
+    "no_results": "No matching servers",
+    "reset": "Reset filters",
+    "compare_tab": "Compare",
+    "compare": "Compare readings",
+    "compare_hint": "Measure latency in Telegram over Wi-Fi. Enter it and press Record. Switch the same device to mobile data and repeat within five minutes.",
+    "wifi": "Wi-Fi",
+    "cell": "Mobile",
+    "route": "Path",
+    "app_manual": "In app, manual",
+    "panel_label": "Server → Telegram, panel",
+    "capture_net": "Record reading · {{label}}",
+    "capture": "Record",
+    "again": "Retake",
+    "enter_ms": "Enter 0.01 to 99,999.99 ms.",
+    "in_app": "In the app",
+    "automatic": "Panel reading",
+    "manual": "Manual reading",
+    "missing": "A dash means no recent data.",
+    "interval": "Readings taken {{gap}} s apart. Both networks use the same scale.",
+    "retake": "More than five minutes apart. Retake the earlier reading to compare similar times.",
+    "interpret": "Reading the results",
+    "diff": "App difference — {{app}}. Server to Telegram difference — {{panel}}.",
+    "method": "Each time you record, the panel uses the latest server reading. Data over two minutes old is omitted. Two samples alone cannot identify the cause of lag.",
+    "privacy": "Readings reset when you switch servers or leave this view. The summary contains only UTC times, network types and latency. It excludes addresses and keys.",
+    "support": "Copy support summary",
+    "dns_error": "DNS check failed. Verify the hostname and try again.",
+    "history_failed": "Unavailable",
+    "same_reading": "App difference — {{app}}. Both entries share one server sample. Wait for a new report to compare server readings."
   }
 }

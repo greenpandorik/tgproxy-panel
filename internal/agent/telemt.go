@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -1098,7 +1099,25 @@ func (h *Handler) reconcileTelemtUsers(ctx context.Context, lg *applyLog, desire
 		}
 		target, _ := list[idx].(map[string]any)
 		target["profiles"] = normalizedProfiles
-		out, err := h.tm.PatchConfig(ctx, map[string]any{"web": map[string]any{"vhosts": list}}, false)
+		patch := map[string]any{"web": map[string]any{"vhosts": list}}
+		out, err := h.tm.PatchConfig(ctx, patch, false)
+		// User creation can finish while Telemt is still updating the runtime.
+		// Retry only the profile patch, once, against an unchanged WEB section.
+		var conflict *telemt.APIError
+		if errors.As(err, &conflict) && conflict.Status == http.StatusConflict && conflict.Code == "runtime_conflict" {
+			select {
+			case <-ctx.Done():
+				return changed, reload, ctx.Err()
+			case <-time.After(150 * time.Millisecond):
+			}
+			fresh, revision, readErr := h.tm.GetConfig(ctx)
+			if readErr != nil {
+				return changed, reload, fmt.Errorf("read telemt config after conflict: %w", readErr)
+			}
+			if reflect.DeepEqual(fresh["web"], web) {
+				out, err = h.tm.PatchConfigAtRevision(ctx, patch, revision)
+			}
+		}
 		if err != nil {
 			return changed, reload, err
 		}

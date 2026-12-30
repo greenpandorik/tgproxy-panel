@@ -6,7 +6,8 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { useMutation } from '@tanstack/react-query';
-import { useCreateNode } from '@/api/nodes';
+import { Link } from 'react-router-dom';
+import { useCreateNode, useNodes } from '@/api/nodes';
 import { AdvancedSettings } from '@/components/common/AdvancedSettings';
 import { DraftBanner } from '@/components/common/DraftBanner';
 import { Button } from '@/components/ui/button';
@@ -47,7 +48,7 @@ const schema = z
     public_ip: z
       .string()
       .trim()
-      .refine((v) => !v || z.string().ip().safeParse(v).success)
+      .refine((v) => !v || z.string().ip({ version: 'v4' }).safeParse(v).success)
       .optional(),
     engine: z.enum(['telemt', 'tproxy']),
     tls_domain: z.string().trim().toLowerCase(),
@@ -132,6 +133,7 @@ export function CreateNodeDialog({ open, onOpenChange, onCreated }: CreateNodeDi
 
   const {
     control,
+    clearErrors,
     trigger,
     register,
     handleSubmit,
@@ -148,6 +150,8 @@ export function CreateNodeDialog({ open, onOpenChange, onCreated }: CreateNodeDi
   const values = watch();
   const engine = values.engine;
   const hostnameField = register('hostname');
+  const conflict = errors.hostname?.type === 'conflict';
+  const existing = useNodes(conflict && open).data?.items?.find((n) => n.hostname === values.hostname.trim().toLowerCase());
 
   const draft = useDraft<FormValues>('node-create', values, { initial: defaultValues, open });
 
@@ -190,7 +194,7 @@ export function CreateNodeDialog({ open, onOpenChange, onCreated }: CreateNodeDi
       )
         setStep(1);
       if (err instanceof ApiError && err.code === 'conflict') {
-        setError('hostname', { message: t('nodes.hostname_exists') });
+        setError('hostname', { type: 'conflict' });
         return;
       }
       if (err instanceof ApiError && Object.keys(err.fields).length > 0) {
@@ -266,13 +270,23 @@ export function CreateNodeDialog({ open, onOpenChange, onCreated }: CreateNodeDi
                 placeholder="node1.example.com"
                 {...hostnameField}
                 onChange={(e) => {
+                  if (conflict) clearErrors('hostname');
                   void hostnameField.onChange(e);
                   if (!tlsDomainEdited.current) setValue('tls_domain', e.target.value.trim().toLowerCase());
                 }}
                 aria-invalid={!!errors.hostname}
               />
               <p className="text-label text-mute">{t('nodes.field_hostname_hint')}</p>
-              {errors.hostname && <p className="text-label text-destructive">{t('nodes.validation_hostname')}</p>}
+              {errors.hostname && (
+                <div role="alert" className="text-label text-destructive">
+                  {t(conflict ? 'nodes.hostname_exists' : 'nodes.validation_hostname')}
+                  {conflict && existing && (
+                    <Link className="ml-1 text-brand-ink underline" to={`/nodes/${existing.id}`}>
+                      {t('monitoring.open_node')}
+                    </Link>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -283,45 +297,48 @@ export function CreateNodeDialog({ open, onOpenChange, onCreated }: CreateNodeDi
 
             <div className="space-y-2">
               <Label htmlFor="node-public-ip">
-                {t('nodes.field_public_ip')}{' '}
+                {t('refresh.public_ipv4')}{' '}
                 <span className="font-normal text-mute">
                   ({t(engine === 'telemt' ? 'nodes.field_public_ip_telemt' : 'nodes.field_public_ip_optional')})
                 </span>
               </Label>
               <Input id="node-public-ip" className="mono" {...register('public_ip')} aria-invalid={!!errors.public_ip} />
-              {errors.public_ip && (
-                <p className="text-label text-destructive">{errors.public_ip.message || t('nodes.validation_ipv4')}</p>
-              )}
+              {errors.public_ip && <p className="text-label text-destructive">{t('refresh.ip_hint')}</p>}
             </div>
 
             <Button
               type="button"
               variant="outline"
               disabled={!values.hostname || dns.isPending}
-              onClick={() => dns.mutate({ hostname: values.hostname, public_ip: values.public_ip })}
+              onClick={async () => {
+                if (await trigger(['hostname', 'public_ip']))
+                  dns.mutate({ hostname: values.hostname.trim().toLowerCase(), public_ip: values.public_ip?.trim() });
+              }}
             >
               {t('nodes.wizard_check_dns')}
             </Button>
             {dns.isError && (
               <p role="alert" className="text-label text-destructive">
-                {dns.error.message}
+                {t('refresh.dns_error')}
               </p>
             )}
-            {dns.data && dns.variables?.hostname === values.hostname && dns.variables?.public_ip === values.public_ip && (
-              <div role="status" className="space-y-1 text-label">
-                <p className={dns.data.matches ? 'text-ok' : 'text-warn'}>
-                  {t(dns.data.matches ? 'nodes.wizard_dns_ok' : 'nodes.wizard_dns_fix')}
-                </p>
-                <p className="mono break-all">
-                  {values.hostname} → {dns.data.addresses.join(', ') || '—'}
-                </p>
-                {!dns.data.matches && values.public_ip && (
-                  <p className="mono">
-                    A / AAAA · {values.hostname} · {values.public_ip}
+            {dns.data &&
+              dns.variables?.hostname === values.hostname.trim().toLowerCase() &&
+              dns.variables?.public_ip === values.public_ip?.trim() && (
+                <div role="status" className="space-y-1 text-label">
+                  <p className={dns.data.matches ? 'text-ok' : 'text-warn'}>
+                    {t(dns.data.matches ? 'nodes.wizard_dns_ok' : 'nodes.wizard_dns_fix')}
                   </p>
-                )}
-              </div>
-            )}
+                  <p className="mono break-all">
+                    {values.hostname} → {dns.data.addresses.join(', ') || '—'}
+                  </p>
+                  {!dns.data.matches && values.public_ip && (
+                    <p className="mono">
+                      A / AAAA · {values.hostname} · {values.public_ip}
+                    </p>
+                  )}
+                </div>
+              )}
           </div>
           <div hidden={step !== 2} className="space-y-4">
             <div className="space-y-2">

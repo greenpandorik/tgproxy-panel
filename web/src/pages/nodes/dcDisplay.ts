@@ -55,7 +55,7 @@ export function staleRoute(health: NodeHealth): boolean {
 
 export function nodeDcLatency(node: Pick<Node, 'status' | 'health'>): number | undefined {
   const health = node.health;
-  if (!health || node.status === 'offline') return undefined;
+  if (!health || node.status === 'offline' || node.status === 'pending') return undefined;
   if (health.dc_data_available === false || staleRoute(health)) return undefined;
   const ms = health.effective_latency_ms;
   if (ms === undefined || !Number.isFinite(ms) || ms <= 0) return undefined;

@@ -1,14 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import '@/i18n';
 import { setLang } from '@/i18n';
 
 import { SubscriptionPageForm } from './SubscriptionPageForm';
+import { SubscriptionSettingsPage } from './SubscriptionSettingsPage';
 
-vi.mock('@/auth/AuthProvider', () => ({ useAuth: () => ({ isOwner: true, isWriter: true }) }));
+const auth = vi.hoisted(() => ({ isOwner: true, isWriter: true }));
+vi.mock('@/auth/AuthProvider', () => ({ useAuth: () => auth }));
 
 const PAGE = {
   language: 'ru',
@@ -40,7 +43,7 @@ function reply(body: unknown, status = 200) {
   return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
 }
 
-function renderForm(sent: unknown[]) {
+function renderForm(sent: unknown[], route?: string) {
   vi.stubGlobal(
     'fetch',
     vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
@@ -58,13 +61,25 @@ function renderForm(sent: unknown[]) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={qc}>
-      <SubscriptionPageForm />
+      {route ? (
+        <MemoryRouter initialEntries={[route]}>
+          <SubscriptionSettingsPage />
+        </MemoryRouter>
+      ) : (
+        <SubscriptionPageForm />
+      )}
     </QueryClientProvider>,
   );
 }
 
 describe('SubscriptionPageForm', () => {
-  beforeEach(() => setLang('ru'));
+  afterEach(() => vi.unstubAllGlobals());
+
+  beforeEach(() => {
+    setLang('ru');
+    auth.isOwner = true;
+    auth.isWriter = true;
+  });
 
   it('shows the standard texts as placeholders in the chosen language and resets an own text', async () => {
     const user = userEvent.setup();
@@ -108,5 +123,82 @@ describe('SubscriptionPageForm', () => {
     await user.click(screen.getByRole('switch', { name: 'Показывать кнопку поддержки' }));
     expect(screen.queryByLabelText('Ссылка')).toBeNull();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Сохранить' })).toBeEnabled());
+  });
+  it('previews unsaved text, language and viewport without changing the saved page language', async () => {
+    const sent: unknown[] = [];
+    renderForm(sent);
+    const title = await screen.findByLabelText('Заголовок');
+    await userEvent.type(title, 'Пробный текст');
+    await waitFor(() => expect(document.querySelector('iframe[title="Предпросмотр"]')).toBeInTheDocument(), { timeout: 2000 });
+    const frame = document.querySelector('iframe')!;
+    const preview = () => new URL(frame.getAttribute('src')!, window.location.href).searchParams;
+    await waitFor(() => {
+      const bytes = Uint8Array.from(atob(preview().get('settings')!), (c) => c.charCodeAt(0));
+      expect(JSON.parse(new TextDecoder().decode(bytes))).toMatchObject({ title_ru: 'Пробный текст' });
+    });
+    const desktop = screen.getByRole('button', { name: 'Компьютер' });
+    await userEvent.click(desktop);
+    expect(desktop).toHaveAttribute('aria-pressed', 'true');
+    const mobile = screen.getByRole('button', { name: 'Телефон' });
+    expect(mobile).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(mobile);
+    expect(mobile).toHaveAttribute('aria-pressed', 'true');
+    expect(desktop).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(
+      within(screen.getByRole('radiogroup', { name: 'Язык предпросмотра' })).getByRole('radio', { name: 'EN' }),
+    );
+    await waitFor(() => expect(preview().get('language')).toBe('en'));
+    expect(screen.getByRole('combobox')).toHaveValue('ru');
+    await userEvent.click(screen.getByRole('radio', { name: 'На русском' }));
+    expect(screen.getByLabelText('Заголовок')).toHaveValue('Пробный текст');
+    await userEvent.click(screen.getByRole('button', { name: 'Отменить' }));
+    expect(screen.getByLabelText('Заголовок')).toHaveValue('');
+    expect(sent).toHaveLength(0);
+  });
+
+  it('retains the selected desktop preview and text across a phone editing round trip', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width') }));
+    renderForm([]);
+    await userEvent.type(await screen.findByLabelText('Заголовок'), 'Тест');
+    expect(document.querySelector('iframe')).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: 'Предпросмотр' }));
+    await waitFor(() => expect(document.querySelector('iframe')).not.toBeNull());
+    await userEvent.click(screen.getByRole('button', { name: 'Компьютер' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Тексты' }));
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(screen.getByLabelText('Заголовок')).toHaveValue('Тест');
+    await userEvent.type(screen.getByLabelText('Заголовок'), ' 2');
+    await userEvent.click(screen.getByRole('radio', { name: 'Предпросмотр' }));
+    expect(screen.getByRole('button', { name: 'Компьютер' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Телефон' })).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => expect(document.querySelector('iframe')).not.toBeNull());
+    const settings = new URL(document.querySelector('iframe')!.src).searchParams.get('settings')!;
+    const bytes = Uint8Array.from(atob(settings), (c) => c.charCodeAt(0));
+    expect(JSON.parse(new TextDecoder().decode(bytes))).toMatchObject({ title_ru: 'Тест 2' });
+  });
+
+  it.each(['ru', 'en'])('keeps a viewer out of service and preview on a direct link (%s)', async (lang) => {
+    setLang(lang as 'ru' | 'en');
+    auth.isOwner = false;
+    auth.isWriter = false;
+    renderForm([], '/subscription?section=service');
+    expect(
+      await screen.findByText(lang === 'ru' ? /«Домен и сервис» и предпросмотр/ : /Only owners and administrators/),
+    ).toBeVisible();
+    expect(await screen.findByText('Старая подпись')).toBeVisible();
+    expect(document.querySelector('iframe, form, input, textarea')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: /Подписка|Subscription/ })).toBeNull();
+    expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).includes('/subscription-service'))).toBe(false);
+  });
+
+  it('lets an administrator inspect the service without owner actions', async () => {
+    setLang('en');
+    auth.isOwner = false;
+    renderForm([], '/subscription?section=service');
+    await waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).includes('/subscription-service'))).toBe(true),
+    );
+    expect(await screen.findByText(/Only the owner/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   });
 });

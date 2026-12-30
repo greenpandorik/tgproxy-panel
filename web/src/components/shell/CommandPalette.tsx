@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useKeys } from '@/api/keys';
 import { useApplyDirtyNodes, useNodes } from '@/api/nodes';
+import { useAuth } from '@/auth/AuthProvider';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import {
@@ -54,9 +55,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const [applyConfirmOpen, setApplyConfirmOpen] = useState(false);
   const [selection, setSelection] = useState({ term: '', value: '' });
 
-  const nodesQuery = useNodes();
+  const { isWriter } = useAuth();
+  const nodesQuery = useNodes(open || applyConfirmOpen);
   const nodes = useMemo(() => nodesQuery.data?.items ?? [], [nodesQuery.data]);
-  const keysQuery = useKeys(debounced ? { q: debounced, per_page: RESULT_LIMIT } : {});
+  const keysQuery = useKeys({ q: debounced, per_page: RESULT_LIMIT }, open && debounced === query.trim());
   const applyDirty = useApplyDirtyNodes();
 
   useEffect(() => {
@@ -67,7 +69,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   // Closing always clears what was typed, so the palette never reopens mid-search.
   const setOpen = useCallback(
     (next: boolean) => {
-      if (!next) setQuery('');
+      if (!next) {
+        setQuery('');
+        setDebounced('');
+        setSelection({ term: '', value: '' });
+      }
       onOpenChange(next);
     },
     [onOpenChange],
@@ -85,7 +91,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, setOpen]);
 
-  const term = debounced.toLowerCase();
+  const term = query.trim().toLowerCase();
   const matchedNodes = useMemo(
     () =>
       (term ? nodes.filter((n) => n.name.toLowerCase().includes(term) || n.hostname.toLowerCase().includes(term)) : nodes).slice(
@@ -94,7 +100,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       ),
     [nodes, term],
   );
-  const matchedKeys = (keysQuery.data?.items ?? []).slice(0, RESULT_LIMIT);
+  // keepPreviousData is useful for tables, but must never become an Enter target.
+  const matchedKeys =
+    debounced === query.trim() && !keysQuery.isPlaceholderData ? (keysQuery.data?.items ?? []).slice(0, RESULT_LIMIT) : [];
   const dirtyNodeIds = useMemo(() => nodes.filter((n) => n.dirty).map((n) => n.id), [nodes]);
 
   const run = (fn: () => void) => {
@@ -133,21 +141,33 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   });
 
   const actions: PaletteAction[] = [
-    {
-      value: 'action:create-key',
-      icon: Plus,
-      label: t('command.action_create_key'),
-      onSelect: () => run(() => navigate('/users?create=1')),
-    },
-    {
-      value: 'action:apply-all',
-      icon: Send,
-      label: t('command.action_apply_all'),
-      shortcut: dirtyNodeIds.length > 0 ? String(dirtyNodeIds.length) : undefined,
-      onSelect: () => run(requestApplyEverywhere),
-    },
+    ...(isWriter
+      ? [
+          {
+            value: 'action:create-key',
+            icon: Plus,
+            label: t('command.action_create_key'),
+            onSelect: () => run(() => navigate('/users?create=1')),
+          },
+          {
+            value: 'action:apply-all',
+            icon: Send,
+            label: t('command.action_apply_all'),
+            shortcut: dirtyNodeIds.length > 0 ? String(dirtyNodeIds.length) : undefined,
+            onSelect: () => run(requestApplyEverywhere),
+          },
+        ]
+      : []),
     ...(help && pageTopic
-      ? [{ value: 'action:help', icon: CircleHelp, label: t('help.page_help'), shortcut: '?', onSelect: () => run(() => help.open(pageTopic)) }]
+      ? [
+          {
+            value: 'action:help',
+            icon: CircleHelp,
+            label: t('help.page_help'),
+            shortcut: '?',
+            onSelect: () => run(() => help.open(pageTopic)),
+          },
+        ]
       : []),
     {
       value: 'action:theme',
@@ -175,7 +195,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   return (
     <>
       <ConfirmDialog
-        open={applyConfirmOpen}
+        open={isWriter && applyConfirmOpen}
         onOpenChange={setApplyConfirmOpen}
         title={t('command.apply_all_confirm_title', { count: dirtyNodeIds.length })}
         description={t('command.apply_all_confirm_description')}
@@ -185,13 +205,19 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       <CommandDialog open={open} onOpenChange={setOpen} title={t('command.title')} description={t('command.description')}>
         <Command shouldFilter={false} loop value={selected} onValueChange={(value) => setSelection({ term, value })}>
           <CommandInput value={query} onValueChange={setQuery} placeholder={t('command.placeholder')} />
+          {!isWriter && <p className="px-4 pt-3 text-label text-mute">{t('refresh.viewer_hint')}</p>}
           <CommandList>
             <CommandEmpty>{t('command.empty')}</CommandEmpty>
 
             {sections.length > 0 && (
               <CommandGroup heading={t('command.group_sections')}>
                 {sections.map((item) => (
-                  <CommandItem key={item.to} value={`section:${item.to}`} onSelect={() => run(() => navigate(item.to))}>
+                  <CommandItem
+                    key={item.to}
+                    className="panel-nav-command"
+                    value={`section:${item.to}`}
+                    onSelect={() => run(() => navigate(item.to))}
+                  >
                     <item.icon strokeWidth={1.8} aria-hidden="true" />
                     <span className="truncate">{navLabel(item, t)}</span>
                   </CommandItem>

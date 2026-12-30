@@ -37,7 +37,7 @@ export function NodeVerdict({ verdict, canInstall = true }: { verdict: Verdict; 
               )}
             </div>
           </div>
-          {offline && canInstall && (
+          {(offline || verdict.needsAgent) && canInstall && (
             <Button
               variant="outline"
               size="sm"
@@ -45,7 +45,7 @@ export function NodeVerdict({ verdict, canInstall = true }: { verdict: Verdict; 
               nativeButton={false}
               render={<Link to="?section=settings" />}
             >
-              {t('nodes.verdict_open_install')}
+              {t(verdict.needsAgent ? 'refresh.continue' : 'nodes.verdict_open_install')}
             </Button>
           )}
         </div>

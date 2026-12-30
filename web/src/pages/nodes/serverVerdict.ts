@@ -1,3 +1,4 @@
+import { isWaiting } from './nodeDisplay';
 import { formatCompactAge } from '@/lib/format';
 import { alertTitle } from '@/pages/dashboard/alertTitle';
 
@@ -10,6 +11,7 @@ export interface Verdict {
   tone: 'ok' | 'warn' | 'err';
   headline: string;
   lines: string[];
+  needsAgent?: boolean;
 }
 
 export function nodeVerdict(
@@ -19,6 +21,15 @@ export function nodeVerdict(
   t: TFunction,
   i18n: I18n,
 ): Verdict {
+  if (isWaiting(node)) {
+    const needsAgent = node.status === 'pending';
+    return {
+      tone: 'warn',
+      needsAgent,
+      headline: t(needsAgent ? 'refresh.pending' : 'refresh.waiting'),
+      lines: [t(needsAgent ? 'refresh.install_hint' : 'refresh.waiting_hint')],
+    };
+  }
   if (!node.online) {
     const age = node.last_seen_at ? formatCompactAge(node.last_seen_at, i18n.language) : null;
     return {

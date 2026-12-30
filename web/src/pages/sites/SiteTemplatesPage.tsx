@@ -1,4 +1,4 @@
-import { Copy, LayoutTemplate, MoreHorizontal, Plus, Trash2, Upload } from 'lucide-react';
+import { Copy, MoreHorizontal, PanelsTopLeft, Plus, Trash2, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -98,7 +98,7 @@ export function SiteTemplatesPage() {
         />
       ) : templates.length === 0 ? (
         <EmptyState
-          icon={LayoutTemplate}
+          icon={PanelsTopLeft}
           title={t('sites.empty_title')}
           description={t('sites.empty_description')}
           action={

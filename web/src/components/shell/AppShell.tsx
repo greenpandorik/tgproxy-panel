@@ -8,6 +8,7 @@ import { HelpProvider } from '@/help';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { CommandPalette } from './CommandPalette';
+import { MobileNav } from './MobileNav';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 
@@ -53,8 +54,7 @@ export function AppShell() {
       <div className="flex h-dvh overflow-hidden bg-background">
         <aside
           className={
-            'hidden shrink-0 py-3 pl-3 transition-[width] duration-base ease-out lg:block ' +
-            (collapsed ? 'w-[84px]' : 'w-[276px]')
+            'hidden shrink-0 transition-[width] duration-base ease-out lg:block ' + (collapsed ? 'w-[72px]' : 'w-[240px]')
           }
         >
           <Sidebar collapsed={collapsed} onToggleCollapsed={() => setCollapsed(!collapsed)} />
@@ -68,15 +68,14 @@ export function AppShell() {
         </Sheet>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar onOpenMenu={() => setMobileOpen(true)} onOpenCommand={() => setCommandOpen(true)} />
-          {/*
-            The page's own rhythm, set once here: 16/24px of ground around the
-            content and 24px between the blocks a page stacks. Panels inside a
-            block still sit 16px apart, so a row of tiles reads as one thing and
-            the sections read as several.
-          */}
-          <main ref={mainRef} id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto px-4 pt-1 pb-6 sm:px-6">
-            <div className="flex w-full flex-col gap-6">
+          <Topbar onOpenCommand={() => setCommandOpen(true)} />
+          <main
+            ref={mainRef}
+            id="main-content"
+            tabIndex={-1}
+            className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6 xl:px-9 xl:py-7"
+          >
+            <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-4 sm:gap-5">
               <PageBoundary
                 key={pathname}
                 fallback={
@@ -99,6 +98,7 @@ export function AppShell() {
               </PageBoundary>
             </div>
           </main>
+          <MobileNav open={mobileOpen} onMore={() => setMobileOpen(true)} />
         </div>
 
         <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />

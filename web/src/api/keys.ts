@@ -50,8 +50,9 @@ function filtersToQuery(filters: KeyFilters): string {
   return s ? `?${s}` : '';
 }
 
-export const useKeys = (filters: KeyFilters = {}) =>
+export const useKeys = (filters: KeyFilters = {}, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: keyKeys.list(filters),
     queryFn: () => api.get<Paginated<AccessKey>>(`/api/v1/keys${filtersToQuery(filters)}`),
     refetchInterval: 15_000,

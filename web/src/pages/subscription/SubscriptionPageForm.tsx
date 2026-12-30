@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ExternalLink, FileText, LifeBuoy, Link2, ListChecks, Monitor, RotateCcw, Server } from 'lucide-react';
+import { LifeBuoy, Link2, ListChecks, RotateCcw, Server } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,10 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { cn } from '@/lib/utils';
+
+import { SubscriptionPreview, type PreviewDevice } from './SubscriptionPreview';
 
 import { Arriving, FormFooter } from '@/pages/settings/formShell';
 
@@ -131,7 +134,7 @@ function SwitchRow({
   label: string;
   hint?: string;
   control: ReturnType<typeof useForm<FormValues>>['control'];
-  disabled: boolean;
+  disabled?: boolean;
 }) {
   const id = `subpage-${name}`;
   return (
@@ -154,14 +157,12 @@ function TextField({
   lang,
   value,
   register,
-  disabled,
   onReset,
 }: {
   def: TextFieldDef;
   lang: TextLang;
   value: string;
   register: ReturnType<typeof useForm<FormValues>>['register'];
-  disabled: boolean;
   onReset: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -171,7 +172,6 @@ function TextField({
   const placeholder = i18n.getFixedT(lang)(def.standard);
   const props = {
     id,
-    disabled,
     lang,
     placeholder,
     'aria-invalid': tooLong || undefined,
@@ -182,7 +182,7 @@ function TextField({
     <div className="space-y-2">
       <div className="flex min-h-6 items-center justify-between gap-2">
         <Label htmlFor={id}>{t(def.label)}</Label>
-        {value !== '' && !disabled && (
+        {value !== '' && (
           <Button type="button" variant="ghost" size="xs" onClick={onReset}>
             <RotateCcw />
             {t('settings.subpage_reset_text')}
@@ -218,9 +218,10 @@ export function SubscriptionPageForm() {
   const nodesQuery = useNodes();
   const brandingQuery = useBranding();
   const putSettings = usePutSettings();
-  const [src, setSrc] = useState('');
+  const narrow = useMediaQuery('(max-width: 79.999rem)');
+  const [view, setView] = useState<'texts' | 'preview'>('texts');
+  const [device, setDevice] = useState<PreviewDevice>('mobile');
   const [chosenLang, setTextLang] = useState<TextLang | null>(null);
-  const disabled = !isOwner;
 
   const {
     control,
@@ -233,36 +234,20 @@ export function SubscriptionPageForm() {
 
   useEffect(() => {
     const saved = settingsQuery.data?.subscription_page;
-    if (saved) reset({ ...DEFAULTS, ...saved });
-  }, [settingsQuery.data, reset]);
+    if (saved && !isDirty) reset({ ...DEFAULTS, ...saved });
+  }, [settingsQuery.data, reset, isDirty]);
 
   const values = useWatch({ control }) as FormValues;
   const savedLang = settingsQuery.data?.subscription_page?.language;
   const textLang: TextLang =
     chosenLang ?? (savedLang === 'ru' || savedLang === 'en' ? savedLang : i18n.language?.startsWith('en') ? 'en' : 'ru');
   const noLinks = !values.show_fake_tls && !values.show_web;
-  const textTooLong = ALL_TEXTS.some((def) =>
-    (['ru', 'en'] as const).some((lang) => (values[`${def.key}_${lang}`] ?? '').length > def.max),
-  );
   const supportURL = (values.support_url ?? '').trim();
   const badSupportURL = !values.hide_support && supportURL !== '' && !SUPPORT_URL_RE.test(supportURL);
-  const payload = JSON.stringify({ values, textLang });
-
-  useEffect(() => {
-    if (!isWriter || !settingsQuery.data || noLinks) return;
-    const handle = window.setTimeout(() => {
-      const bytes = new TextEncoder().encode(JSON.stringify(trimmed({ ...DEFAULTS, ...values })));
-      const encoded = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''));
-      const query = new URLSearchParams({ language: textLang, settings: encoded });
-      setSrc(`/api/v1/settings/subscription-page/preview?${query.toString()}`);
-    }, 350);
-    return () => window.clearTimeout(handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [payload, isWriter, settingsQuery.data]);
-
   const onSubmit = async (v: FormValues) => {
     try {
-      await putSettings.mutateAsync({ subscription_page: trimmed(v) });
+      const saved = await putSettings.mutateAsync({ subscription_page: trimmed(v) });
+      reset({ ...DEFAULTS, ...saved.subscription_page });
       toast.add({ description: t('settings.panel_save_success'), type: 'success' });
     } catch (err) {
       toast.add({ description: err instanceof ApiError ? err.message : t('common.error_generic'), type: 'error' });
@@ -287,6 +272,30 @@ export function SubscriptionPageForm() {
   const noServers = nodes.length > 0 && shownNodes.length === 0;
   const withBackup = shownNodes.filter((n) => (n.tls_domains ?? []).length > 0).length;
   const brandingLink = brandingQuery.data?.support_link ?? '';
+  const parsed = schema.safeParse(values);
+  const payload = parsed.success && !noServers ? JSON.stringify(trimmed(parsed.data)) : null;
+  const languagePicker = (
+    <div
+      role="radiogroup"
+      aria-label={t('settings.subpage_texts_lang')}
+      className="inline-flex rounded-control bg-background p-0.5"
+    >
+      {(['ru', 'en'] as const).map((lang) => (
+        <Button
+          key={lang}
+          type="button"
+          role="radio"
+          aria-checked={textLang === lang}
+          aria-label={t(`settings.subpage_texts_${lang}`)}
+          variant={textLang === lang ? 'secondary' : 'ghost'}
+          size="sm"
+          onClick={() => setTextLang(lang)}
+        >
+          {lang.toUpperCase()}
+        </Button>
+      ))}
+    </div>
+  );
   const textField = (def: TextFieldDef) => {
     const name: TextName = `${def.key}_${textLang}`;
     return (
@@ -296,269 +305,280 @@ export function SubscriptionPageForm() {
         lang={textLang}
         value={values[name] ?? ''}
         register={register}
-        disabled={disabled}
         onReset={() => setValue(name, '', { shouldDirty: true, shouldValidate: true })}
       />
     );
   };
 
+  const currentText = i18n.getFixedT(textLang);
+  const links = [
+    values.show_fake_tls && t('settings.subpage_show_fake_tls'),
+    values.show_web && t('settings.subpage_show_web'),
+    values.show_fake_tls && values.show_backup_domains && t('settings.subpage_show_backup'),
+    values.show_status && t('settings.subpage_show_status'),
+    values.show_qr && t('settings.subpage_show_qr'),
+  ].filter(Boolean);
   return (
-    <form
-      className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]"
-      onSubmit={(e) => void handleSubmit(onSubmit)(e)}
-      noValidate
-    >
-      <div className="flex min-w-0 flex-col gap-4">
-        <Arriving index={0}>
-          <Panel>
-            <PanelHeader icon={FileText} title={t('settings.subpage_content')} />
-            <PanelBody className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="subpage-language">{t('settings.subpage_language')}</Label>
-                <select
-                  id="subpage-language"
-                  className="ops-select w-full max-w-sm"
-                  disabled={disabled}
-                  {...register('language', {
-                    onChange: (e: { target: { value: string } }) => {
-                      if (e.target.value === 'ru' || e.target.value === 'en') setTextLang(e.target.value);
-                    },
-                  })}
-                >
-                  <option value="auto">{t('settings.subpage_language_auto')}</option>
-                  <option value="ru">{t('settings.panel_telegram_language_ru')}</option>
-                  <option value="en">{t('settings.panel_telegram_language_en')}</option>
-                </select>
-              </div>
-              <div className="space-y-4 border-t border-hairline pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="min-w-0 max-w-[60ch] text-label text-mute">{t('settings.subpage_texts_hint')}</p>
-                  <SegmentedControl
-                    label={t('settings.subpage_texts_lang')}
-                    value={textLang}
-                    onChange={setTextLang}
-                    options={[
-                      { value: 'ru', label: t('settings.subpage_texts_ru') },
-                      { value: 'en', label: t('settings.subpage_texts_en') },
-                    ]}
-                  />
-                </div>
-                {PAGE_TEXTS.map(textField)}
-                <div className="space-y-4 border-t border-hairline pt-4">
-                  <div>
-                    <h3 className="text-body font-semibold">{t('settings.subpage_buttons')}</h3>
-                    <p className="mt-0.5 text-label text-mute">{t('settings.subpage_buttons_hint')}</p>
-                  </div>
-                  {BUTTON_TEXTS.map(textField)}
-                </div>
-              </div>
-            </PanelBody>
-          </Panel>
-        </Arriving>
-
-        <Arriving index={1}>
-          <Panel>
-            <PanelHeader icon={Link2} title={t('settings.subpage_links')} />
-            <PanelBody className="space-y-4">
-              <SwitchRow
-                name="show_fake_tls"
-                label={t('settings.subpage_show_fake_tls')}
-                hint={t('settings.subpage_show_fake_tls_hint')}
-                control={control}
-                disabled={disabled}
-              />
-              <SwitchRow
-                name="show_web"
-                label={t('settings.subpage_show_web')}
-                hint={t('settings.subpage_show_web_hint')}
-                control={control}
-                disabled={disabled}
-              />
-              <SwitchRow
-                name="show_backup_domains"
-                label={t('settings.subpage_show_backup')}
-                hint={`${t('settings.subpage_show_backup_hint')} ${
-                  withBackup === 0
-                    ? t('settings.subpage_backup_none')
-                    : t('settings.subpage_backup_count', { count: withBackup, total: shownNodes.length })
-                }`}
-                control={control}
-                disabled={disabled || !values.show_fake_tls}
-              />
-              {noLinks ? (
-                <p role="alert" className="text-label text-err">
-                  {t('settings.subpage_links_required')}
-                </p>
-              ) : (
-                !values.show_fake_tls && (
-                  <p role="status" className="text-label text-warn">
-                    {t('settings.subpage_no_tls_warning')}
-                  </p>
-                )
-              )}
-            </PanelBody>
-          </Panel>
-        </Arriving>
-
-        <Arriving index={2}>
-          <Panel>
-            <PanelHeader icon={ListChecks} title={t('settings.subpage_blocks')} />
-            <PanelBody className="space-y-4">
-              <SwitchRow name="show_status" label={t('settings.subpage_show_status')} hint={t('settings.subpage_show_status_hint')} control={control} disabled={disabled} />
-              <SwitchRow name="show_qr" label={t('settings.subpage_show_qr')} hint={t('settings.subpage_show_qr_hint')} control={control} disabled={disabled} />
-            </PanelBody>
-          </Panel>
-        </Arriving>
-
-        <Arriving index={3}>
-          <Panel>
-            <PanelHeader icon={LifeBuoy} title={t('settings.subpage_support')} />
-            <PanelBody className="space-y-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <Label htmlFor="subpage-support">{t('settings.subpage_support_show')}</Label>
-                  <p className="mt-0.5 text-label text-mute">{t('settings.subpage_support_show_hint')}</p>
-                </div>
-                <Controller
-                  control={control}
-                  name="hide_support"
-                  render={({ field }) => (
-                    <Switch
-                      id="subpage-support"
-                      checked={!field.value}
-                      onCheckedChange={(on) => field.onChange(!on)}
-                      disabled={disabled}
-                    />
-                  )}
-                />
-              </div>
-              {!values.hide_support && (
-                <div className="space-y-2">
-                  <Label htmlFor="subpage-support-url">{t('settings.subpage_support_url')}</Label>
-                  <Input
-                    id="subpage-support-url"
-                    className="mono max-w-lg text-mono"
-                    inputMode="url"
-                    autoComplete="off"
-                    spellCheck={false}
-                    disabled={disabled}
-                    placeholder={brandingLink || 'https://t.me/your_support'}
-                    aria-invalid={badSupportURL || undefined}
-                    aria-describedby="subpage-support-url-hint"
-                    {...register('support_url')}
-                  />
-                  <p id="subpage-support-url-hint" className={cn('text-label', badSupportURL ? 'text-err' : 'text-mute')}>
-                    {badSupportURL
-                      ? t('settings.subpage_support_url_invalid')
-                      : supportURL !== ''
-                        ? t('settings.subpage_support_url_hint')
-                        : brandingLink
-                          ? t('settings.subpage_support_url_branding', { link: brandingLink })
-                          : t('settings.subpage_support_url_none')}
-                  </p>
-                </div>
-              )}
-            </PanelBody>
-          </Panel>
-        </Arriving>
-
-        <Arriving index={4}>
-          <Panel>
-            <PanelHeader icon={Server} title={t('settings.subpage_servers')} />
-            <PanelBody className="space-y-3">
-              <p className="text-label text-mute">{t('settings.subpage_servers_hint')}</p>
-              {nodes.length === 0 && <p className="text-body text-mute">{t('settings.subpage_no_servers')}</p>}
-              <Controller
-                control={control}
-                name="hidden_nodes"
-                render={({ field }) => (
-                  <ul className="space-y-2">
-                    {nodes.map((n) => {
-                      const shown = !field.value.includes(n.id);
-                      return (
-                        <li key={n.id}>
-                          <label className="flex items-center gap-3">
-                            <Checkbox
-                              checked={shown}
-                              disabled={disabled}
-                              onCheckedChange={(on) =>
-                                field.onChange(on ? field.value.filter((id) => id !== n.id) : [...field.value, n.id])
-                              }
-                            />
-                            <span className="text-body">{n.name}</span>
-                            <span className="mono truncate text-mono text-mute">{n.hostname}</span>
-                          </label>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              />
-              {noServers && (
-                <p role="alert" className="text-label text-err">
-                  {t('settings.subpage_servers_required')}
-                </p>
-              )}
-            </PanelBody>
-          </Panel>
-        </Arriving>
-
-        <FormFooter note={!isOwner ? t('settings.panel_owner_only_note') : undefined}>
-          {isOwner && (
-            <Button type="submit" disabled={isSubmitting || !isDirty || noLinks || noServers || textTooLong || badSupportURL}>
-              {t('common.save')}
-            </Button>
-          )}
-        </FormFooter>
-      </div>
-
-      {isWriter && (
-        <div className="min-w-0 xl:sticky xl:top-2 xl:self-start">
-          <Panel>
-            <PanelHeader
-              icon={Monitor}
-              title={t('settings.subpage_preview')}
-              actions={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={!src}
-                  onClick={() => window.open(src, '_blank', 'noopener')}
-                >
-                  <ExternalLink />
-                  {t('settings.subpage_preview_open')}
-                </Button>
-              }
-            />
-            <PanelBody className="space-y-3">
-              <p className="text-label text-mute">{t('settings.subpage_preview_hint')}</p>
-              {noLinks && (
-                <p role="status" className="text-label text-warn">
-                  {t('settings.subpage_preview_stale')}
-                </p>
-              )}
-              <div
-                className={cn(
-                  'overflow-hidden rounded-surface border border-hairline-strong',
-                  noLinks && 'opacity-50',
-                )}
-              >
-                {src ? (
-                  <iframe
-                    title={t('settings.subpage_preview')}
-                    sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-                    src={src}
-                    className="block h-[680px] w-full border-0 bg-background"
-                  />
-                ) : (
-                  <Skeleton className="h-[680px] w-full rounded-none" />
-                )}
-              </div>
-            </PanelBody>
-          </Panel>
-        </div>
+    <>
+      {narrow && isWriter && (
+        <SegmentedControl
+          className="self-start"
+          label={t('adminRefresh.subscription.view')}
+          options={[
+            { value: 'texts', label: t('adminRefresh.subscription.texts') },
+            { value: 'preview', label: t('settings.subpage_preview') },
+          ]}
+          value={view}
+          onChange={setView}
+        />
       )}
-    </form>
+      <div className={cn('grid min-w-0 items-start gap-5', isWriter && 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]')}>
+        {!isOwner ? (
+          <Panel className={cn('min-w-0', isWriter && narrow && view === 'preview' && 'hidden')}>
+            <PanelHeader title={t('settings.subpage_content')} actions={languagePicker} />
+            <PanelBody className="space-y-4">
+              <p className="text-label text-mute">{t('settings.panel_owner_only_note')}</p>
+              <dl className="grid gap-3 text-body wrap-anywhere [&_dt]:text-label [&_dt]:text-mute">
+                <div>
+                  <dt>{t('settings.subpage_language')}</dt>
+                  <dd>
+                    {t(
+                      values.language === 'auto'
+                        ? 'settings.subpage_language_auto'
+                        : `settings.panel_telegram_language_${values.language}`,
+                    )}
+                  </dd>
+                </div>
+                {ALL_TEXTS.map((def) => (
+                  <div key={def.key}>
+                    <dt>{t(def.label)}</dt>
+                    <dd lang={textLang} className="whitespace-pre-line">
+                      {values[`${def.key}_${textLang}`] || currentText(def.standard)}
+                    </dd>
+                  </div>
+                ))}
+                <div>
+                  <dt>{t('settings.subpage_blocks')}</dt>
+                  <dd>{links.join(' · ') || '—'}</dd>
+                </div>
+                <div>
+                  <dt>{t('settings.subpage_support')}</dt>
+                  <dd>{(!values.hide_support && (supportURL || brandingLink)) || '—'}</dd>
+                </div>
+                <div>
+                  <dt>{t('settings.subpage_servers')}</dt>
+                  <dd>{shownNodes.map((n) => n.name).join(', ') || '—'}</dd>
+                </div>
+              </dl>
+            </PanelBody>
+          </Panel>
+        ) : (
+          <form
+            className={cn('flex min-w-0 flex-col gap-4', narrow && view === 'preview' && 'hidden')}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (isDirty && payload && !isSubmitting) void handleSubmit(onSubmit)(e);
+            }}
+            noValidate
+          >
+            <Arriving index={0}>
+              <Panel>
+                <PanelHeader title={t('settings.subpage_content')} actions={languagePicker} />
+                <PanelBody className="space-y-4">
+                  {PAGE_TEXTS.map(textField)}
+                  <p className="text-label text-mute">{t('settings.subpage_texts_hint')}</p>
+                  <div className="space-y-2">
+                    <Label htmlFor="subpage-language">{t('settings.subpage_language')}</Label>
+                    <select
+                      id="subpage-language"
+                      className="ops-select w-full max-w-sm"
+                      {...register('language', {
+                        onChange: (e: { target: { value: string } }) => {
+                          if (e.target.value === 'ru' || e.target.value === 'en') setTextLang(e.target.value);
+                        },
+                      })}
+                    >
+                      <option value="auto">{t('settings.subpage_language_auto')}</option>
+                      <option value="ru">{t('settings.panel_telegram_language_ru')}</option>
+                      <option value="en">{t('settings.panel_telegram_language_en')}</option>
+                    </select>
+                  </div>
+                  <div className="space-y-4 border-t border-hairline pt-4">
+                    <div>
+                      <h3 className="text-body font-semibold">{t('settings.subpage_buttons')}</h3>
+                      <p className="mt-0.5 text-label text-mute">{t('settings.subpage_buttons_hint')}</p>
+                    </div>
+                    {BUTTON_TEXTS.map(textField)}
+                  </div>
+                </PanelBody>
+              </Panel>
+            </Arriving>
+
+            <Arriving index={1}>
+              <Panel>
+                <PanelHeader icon={Link2} title={t('settings.subpage_links')} />
+                <PanelBody className="space-y-4">
+                  <SwitchRow
+                    name="show_fake_tls"
+                    label={t('settings.subpage_show_fake_tls')}
+                    hint={t('settings.subpage_show_fake_tls_hint')}
+                    control={control}
+                  />
+                  <SwitchRow
+                    name="show_web"
+                    label={t('settings.subpage_show_web')}
+                    hint={t('settings.subpage_show_web_hint')}
+                    control={control}
+                  />
+                  <SwitchRow
+                    name="show_backup_domains"
+                    label={t('settings.subpage_show_backup')}
+                    hint={`${t('settings.subpage_show_backup_hint')} ${
+                      withBackup === 0
+                        ? t('settings.subpage_backup_none')
+                        : t('settings.subpage_backup_count', { count: withBackup, total: shownNodes.length })
+                    }`}
+                    control={control}
+                    disabled={!values.show_fake_tls}
+                  />
+                  {noLinks ? (
+                    <p role="alert" className="text-label text-err">
+                      {t('settings.subpage_links_required')}
+                    </p>
+                  ) : (
+                    !values.show_fake_tls && (
+                      <p role="status" className="text-label text-warn">
+                        {t('settings.subpage_no_tls_warning')}
+                      </p>
+                    )
+                  )}
+                </PanelBody>
+              </Panel>
+            </Arriving>
+
+            <Arriving index={2}>
+              <Panel>
+                <PanelHeader icon={ListChecks} title={t('settings.subpage_blocks')} />
+                <PanelBody className="space-y-4">
+                  <SwitchRow
+                    name="show_status"
+                    label={t('settings.subpage_show_status')}
+                    hint={t('settings.subpage_show_status_hint')}
+                    control={control}
+                  />
+                  <SwitchRow
+                    name="show_qr"
+                    label={t('settings.subpage_show_qr')}
+                    hint={t('settings.subpage_show_qr_hint')}
+                    control={control}
+                  />
+                </PanelBody>
+              </Panel>
+            </Arriving>
+
+            <Arriving index={3}>
+              <Panel>
+                <PanelHeader icon={LifeBuoy} title={t('settings.subpage_support')} />
+                <PanelBody className="space-y-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <Label htmlFor="subpage-support">{t('settings.subpage_support_show')}</Label>
+                      <p className="mt-0.5 text-label text-mute">{t('settings.subpage_support_show_hint')}</p>
+                    </div>
+                    <Controller
+                      control={control}
+                      name="hide_support"
+                      render={({ field }) => (
+                        <Switch id="subpage-support" checked={!field.value} onCheckedChange={(on) => field.onChange(!on)} />
+                      )}
+                    />
+                  </div>
+                  {!values.hide_support && (
+                    <div className="space-y-2">
+                      <Label htmlFor="subpage-support-url">{t('settings.subpage_support_url')}</Label>
+                      <Input
+                        id="subpage-support-url"
+                        className="mono max-w-lg text-mono"
+                        inputMode="url"
+                        autoComplete="off"
+                        spellCheck={false}
+                        placeholder={brandingLink || 'https://t.me/your_support'}
+                        aria-invalid={badSupportURL || undefined}
+                        aria-describedby="subpage-support-url-hint"
+                        {...register('support_url')}
+                      />
+                      <p id="subpage-support-url-hint" className={cn('text-label', badSupportURL ? 'text-err' : 'text-mute')}>
+                        {badSupportURL
+                          ? t('settings.subpage_support_url_invalid')
+                          : supportURL !== ''
+                            ? t('settings.subpage_support_url_hint')
+                            : brandingLink
+                              ? t('settings.subpage_support_url_branding', { link: brandingLink })
+                              : t('settings.subpage_support_url_none')}
+                      </p>
+                    </div>
+                  )}
+                </PanelBody>
+              </Panel>
+            </Arriving>
+
+            <Arriving index={4}>
+              <Panel>
+                <PanelHeader icon={Server} title={t('settings.subpage_servers')} />
+                <PanelBody className="space-y-3">
+                  <p className="text-label text-mute">{t('settings.subpage_servers_hint')}</p>
+                  {nodes.length === 0 && <p className="text-body text-mute">{t('settings.subpage_no_servers')}</p>}
+                  <Controller
+                    control={control}
+                    name="hidden_nodes"
+                    render={({ field }) => (
+                      <ul className="space-y-2">
+                        {nodes.map((n) => {
+                          const shown = !field.value.includes(n.id);
+                          return (
+                            <li key={n.id}>
+                              <label className="flex items-center gap-3">
+                                <Checkbox
+                                  checked={shown}
+                                  onCheckedChange={(on) =>
+                                    field.onChange(on ? field.value.filter((id) => id !== n.id) : [...field.value, n.id])
+                                  }
+                                />
+                                <span className="text-body">{n.name}</span>
+                                <span className="mono truncate text-mono text-mute">{n.hostname}</span>
+                              </label>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  />
+                  {noServers && (
+                    <p role="alert" className="text-label text-err">
+                      {t('settings.subpage_servers_required')}
+                    </p>
+                  )}
+                </PanelBody>
+              </Panel>
+            </Arriving>
+
+            <FormFooter dirty={isDirty} pending={isSubmitting} onCancel={() => reset()}>
+              <Button type="submit" disabled={isSubmitting || !isDirty || !payload}>
+                {t('common.save')}
+              </Button>
+            </FormFooter>
+          </form>
+        )}
+        {isWriter && (!narrow || view === 'preview') && (
+          <SubscriptionPreview
+            language={textLang}
+            onLanguage={setTextLang}
+            device={device}
+            onDevice={setDevice}
+            payload={payload}
+          />
+        )}
+      </div>
+    </>
   );
 }

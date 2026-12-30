@@ -11,10 +11,11 @@ import (
 )
 
 type publicStatusResp struct {
-	Version     string `json:"version"`
-	NodesTotal  int    `json:"nodes_total"`
-	NodesOnline int    `json:"nodes_online"`
-	RelayCommit string `json:"relay_commit"`
+	Version      string `json:"version"`
+	NodesTotal   int    `json:"nodes_total"`
+	NodesOnline  int    `json:"nodes_online"`
+	NodesPending int    `json:"nodes_pending"`
+	RelayCommit  string `json:"relay_commit"`
 }
 
 // The fleet's size, its health and the running version are the operator's business. The login
@@ -24,7 +25,11 @@ func TestStatusRequiresASession(t *testing.T) {
 	h := apitest.New(t)
 	h.CreateAdmin("root", "pass-123456", "owner")
 	owner := h.Login("root", "pass-123456")
-	createNode(t, owner, "ams1.example.test")
+	node, _ := createNode(t, owner, "ams1.example.test")
+	// Registration marks the node offline before its first heartbeat arrives.
+	if _, err := h.Store.Pool.Exec(t.Context(), `UPDATE nodes SET status='offline' WHERE id=$1`, node.ID); err != nil {
+		t.Fatal(err)
+	}
 	createNode(t, owner, "fra1.example.test")
 
 	if resp := h.Anonymous().Get("/api/v1/status/public"); resp.StatusCode != 401 {
@@ -48,7 +53,10 @@ func TestStatusRequiresASession(t *testing.T) {
 	if got.NodesTotal != 2 {
 		t.Fatalf("nodes_total = %d, want 2", got.NodesTotal)
 	}
-	// Both nodes are still "pending" (no heartbeat has arrived in a test).
+	// Neither the registered nor the unregistered node has reported yet.
+	if got.NodesPending != 2 {
+		t.Fatalf("nodes_pending = %d, want 2", got.NodesPending)
+	}
 	if got.NodesOnline != 0 {
 		t.Fatalf("nodes_online = %d, want 0", got.NodesOnline)
 	}

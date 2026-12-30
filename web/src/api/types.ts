@@ -758,6 +758,9 @@ export interface DashboardSummary extends Partial<FleetPeople> {
 
 /** The last day: people online over it, and the traffic moved in it and in the day before. */
 export interface DashboardTrends {
+  as_of?: string;
+  /** Half-hour buckets with samples, 0 (oldest) to 47 (latest). Gaps are unknown. */
+  reporting?: Record<string, number[]>;
   people: { t: string; people_online: number }[];
   /** Null until two readings of some server's counters exist. */
   traffic_24h: number | null;
@@ -908,6 +911,7 @@ export interface Backup {
 // --- audit ---------------------------------------------------------------
 
 export interface AuditEntry {
+  result?: 'error' | 'success' | 'unknown';
   id: number;
   username?: string;
   action: string;
@@ -919,6 +923,7 @@ export interface AuditEntry {
 }
 
 export interface AuditFilters {
+  result?: 'error' | 'success';
   page?: number;
   per_page?: number;
   action?: string;

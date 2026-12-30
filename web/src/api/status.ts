@@ -2,15 +2,16 @@ import { useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api';
 
-/** `GET /api/v1/status/public` - the only unauthenticated read the panel exposes about itself. */
+/** `GET /api/v1/status/public` - session-protected panel status. */
 export interface PublicStatus {
   version: string;
   nodes_total: number;
   nodes_online: number;
+  nodes_pending?: number;
   relay_commit: string;
 }
 
-// Public panel status: version, node counts and the relay commit, with no hostnames or names in it.
+// Panel status: version, node counts and the relay commit, with no hostnames or names in it.
 export const usePublicStatus = (options: { refetchInterval?: number } = {}) =>
   useQuery({
     queryKey: ['status', 'public'],

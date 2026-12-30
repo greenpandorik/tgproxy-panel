@@ -320,7 +320,7 @@ export function BrandingForm({ profile, onDirtyChange }: BrandingFormProps) {
   };
 
   return (
-    <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid min-w-0 items-start gap-6 @min-[50rem]/branding:grid-cols-[minmax(0,1fr)_300px]">
       <form className="flex min-w-0 flex-col gap-4" onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate>
         {draft.draft && <DraftBanner savedAt={draft.draft.savedAt} onResume={resumeDraft} onDiscard={draft.clear} />}
 
@@ -542,7 +542,7 @@ export function BrandingForm({ profile, onDirtyChange }: BrandingFormProps) {
           </div>
         </details>
 
-        <FormFooter>
+        <FormFooter dirty={isDirty}>
           <Button type="button" variant="outline" onClick={handleReset} disabled={!isDirty}>
             {t('settings.branding_discard')}
           </Button>
@@ -551,7 +551,7 @@ export function BrandingForm({ profile, onDirtyChange }: BrandingFormProps) {
           </Button>
         </FormFooter>
       </form>
-      <aside className="sticky top-0 hidden space-y-3 2xl:block" aria-label={t('settings.branding_preview')}>
+      <aside className="hidden space-y-3 2xl:block @min-[50rem]/branding:sticky @min-[50rem]/branding:top-0" aria-label={t('settings.branding_preview')}>
         <h3 className="text-title">{t('settings.branding_preview')}</h3>
         <p className="text-label text-mute">{t('settings.branding_preview_hint')}</p>
         {(['light', 'dark'] as const).map((mode) => {

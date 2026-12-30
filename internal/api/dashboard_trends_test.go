@@ -89,3 +89,32 @@ func TestDashboardTrendsPeopleSeriesIsBucketed(t *testing.T) {
 		t.Fatalf("first point is %s old", since)
 	}
 }
+
+func TestTrendRangeDoesNotChangeReportingWindow(t *testing.T) {
+	h, c, n := ownerWithNode(t)
+	trafficAt(t, h, n.ID, 25*time.Hour, 1, 1)
+	trafficAt(t, h, n.ID, 65*time.Minute, 1, 1)
+	trafficAt(t, h, n.ID, 61*time.Minute, 1, 1)
+	trafficAt(t, h, n.ID, 8*time.Minute, 1, 1)
+	_, err := h.Store.Pool.Exec(t.Context(), `INSERT INTO fleet_stats_snapshots(taken_at,people_online,people_15m,connections) VALUES
+ (now()-interval '2 days',2,3,4),(now()-interval '2 hours',3,4,5),(now()-interval '6 minutes',4,5,6)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for window, want := range map[string]int{"1h": 1, "6h": 2, "24h": 2, "7d": 3} {
+		var out struct {
+			People    []struct{ T time.Time }
+			Reporting map[string][]int
+		}
+		c.JSON(c.Get("/api/v1/dashboard/trends?range="+window), &out)
+		got := out.Reporting[n.ID.String()]
+		if len(out.People) != want || len(got) != 2 || got[0] != 45 || got[1] != 47 {
+			t.Errorf("%s: %+v", window, out)
+		}
+	}
+	resp := c.Get("/api/v1/dashboard/trends?range=300d")
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != 400 {
+		t.Fatalf("invalid range returned %d", resp.StatusCode)
+	}
+}

@@ -85,6 +85,14 @@ describe('Sidebar navigation', () => {
     expect(screen.queryByText('1/2')).toBeNull();
   });
 
+  it('keeps decorative icons and accessible names in the collapsed rail', async () => {
+    renderSidebar(true);
+    for (const name of ['Сайты-прикрытия', 'Страница подписки', 'Журнал действий', 'Настройки']) {
+      const link = await screen.findByRole('link', { name });
+      expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
+
   it('keeps one subscription item and offers to expand the rail under the logo', async () => {
     renderSidebar(true);
     expect(await screen.findByRole('link', { name: 'Страница подписки' })).toHaveAttribute('href', '/subscription');

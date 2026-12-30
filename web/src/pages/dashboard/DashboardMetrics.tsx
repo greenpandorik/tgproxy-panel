@@ -1,16 +1,21 @@
+import { ArrowDownUp, ArrowUpRight, Server, Users } from 'lucide-react';
+import { lazy, Suspense } from 'react';
+import { MONITORING_RANGES, type MonitoringRange } from '@/api/monitoring';
+import type { DashboardTrends } from '@/api/types';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
 import { MetricValue } from '@/components/common/MetricValue';
 import { isMetricPresent } from '@/components/common/metric';
-import { Sparkline } from '@/components/common/Sparkline';
+
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { formatNumber, splitBytes } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 import type { Metric } from '@/components/common/metric';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 export interface DashboardMetricsProps {
   nodesOnline: Metric<number>;
@@ -23,8 +28,12 @@ export interface DashboardMetricsProps {
   people: Metric<number>;
   /** People seen at some point in the last 15 minutes. */
   people15m?: Metric<number>;
-  /** People online over the last 24 hours, oldest first. */
-  peopleSeries: number[];
+  trends?: DashboardTrends;
+  range: MonitoringRange;
+  onRange: (range: MonitoringRange) => void;
+  notice?: ReactNode;
+  chartLoading?: boolean;
+  chartError?: boolean;
   /** TCP connections on the servers that reported in the last few minutes. */
   connections: Metric<number>;
   /** Octets moved over the last 24h, absent while no server has two readings. */
@@ -34,40 +43,7 @@ export interface DashboardMetricsProps {
   loading?: boolean;
 }
 
-interface Tile {
-  id: string;
-  label: string;
-  to: string;
-  value: ReactNode;
-  chart?: ReactNode;
-  sub?: ReactNode;
-  subTone?: string;
-  hint?: ReactNode;
-}
-
-const ABSENT_VALUE =
-  '[&_[data-metric=absent]]:font-sans [&_[data-metric=absent]]:text-body [&_[data-metric=absent]]:font-normal [&_[data-metric=absent]]:tracking-normal';
-
-function TileLink({
-  tile,
-  loading,
-  ...rest
-}: { tile: Tile; loading?: boolean } & Omit<ComponentProps<typeof Link>, 'to' | 'className'>) {
-  return (
-    <Link
-      {...rest}
-      to={tile.to}
-      className="flex min-w-0 flex-col gap-0.5 rounded-surface border border-hairline-strong bg-card px-4 py-3 transition-[background-color,border-color,scale] hover:border-brand-primary/40 hover:bg-elevated/40 focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.985] sm:px-5 sm:py-4"
-    >
-      <span className="text-label text-mute sm:truncate">{tile.label}</span>
-      <span className={cn('mono block text-[19px] leading-7 font-semibold tabular', ABSENT_VALUE)}>
-        {loading ? <Skeleton className="h-6 w-16" /> : tile.value}
-      </span>
-      {tile.chart && !loading && <span className="mt-1 block h-[22px]">{tile.chart}</span>}
-      {!loading && <span className={cn('mono block pt-1 text-micro', tile.subTone ?? 'text-mute')}>{tile.sub ?? ' '}</span>}
-    </Link>
-  );
-}
+const PeopleChart = lazy(() => import('./PeopleChart'));
 
 /** The change against the day before as a signed whole percent, or null when there is nothing to compare. */
 function trafficDelta(traffic: Metric<number>, before: Metric<number>): number | null {
@@ -75,7 +51,6 @@ function trafficDelta(traffic: Metric<number>, before: Metric<number>): number |
   return Math.round(((traffic - before) / before) * 100);
 }
 
-/** The four numbers beside the inbox: people, servers, users, traffic. */
 export function DashboardMetrics(props: DashboardMetricsProps) {
   const { nodesOnline, nodesTotal, nodesDown, keysActive, keysTotal, people, people15m, connections, traffic, loading } = props;
   const { t, i18n } = useTranslation();
@@ -85,38 +60,16 @@ export function DashboardMetrics(props: DashboardMetricsProps) {
 
   const downSub =
     nodesDown.length === 0
-      ? isMetricPresent(nodesTotal) && nodesTotal > 0
+      ? isMetricPresent(nodesTotal) && nodesTotal > 0 && nodesOnline === nodesTotal && !props.notice
         ? t('dashboard.tile_nodes_offline_none')
         : undefined
       : nodesDown.length === 1
         ? t('dashboard.tile_nodes_down_one', { name: nodesDown[0] })
         : t('dashboard.tile_nodes_down_many', { name: nodesDown[0], more: num(nodesDown.length - 1) });
 
-  const tiles: Tile[] = [
+  const rows = [
     {
-      id: 'people',
-      label: t('common.people_online'),
-      to: '/monitoring',
-      value: (
-        <MetricValue
-          value={people}
-          format={(v) => t('common.approx', { value: num(v), context: v === 0 ? 'zero' : undefined })}
-        />
-      ),
-      chart:
-        props.peopleSeries.length > 1 ? (
-          <Sparkline points={props.peopleSeries} color="var(--brand-primary)" className="h-[22px] w-full" />
-        ) : undefined,
-      sub: isMetricPresent(connections) ? t('common.connections_count', { value: num(connections) }) : undefined,
-      hint: (
-        <span className="block max-w-xs space-y-1 py-0.5">
-          {isMetricPresent(people15m) && <span className="block">{t('dashboard.people_15m', { value: num(people15m) })}</span>}
-          <span className="block text-mute">{t('dashboard.people_hint')}</span>
-        </span>
-      ),
-    },
-    {
-      id: 'nodes',
+      icon: Server,
       label: t('dashboard.nodes_online'),
       to: '/nodes',
       value: (
@@ -128,18 +81,18 @@ export function DashboardMetrics(props: DashboardMetricsProps) {
           <MetricValue value={nodesTotal} format={num} className="text-mute" />
         </>
       ),
-      sub: downSub,
+      sub: props.notice && nodesDown.length === 1 ? undefined : downSub,
       subTone: nodesDown.length > 0 ? 'text-err' : undefined,
     },
     {
-      id: 'keys',
+      icon: Users,
       label: t('dashboard.keys_active'),
       to: '/users',
       value: <MetricValue value={keysActive} format={num} />,
       sub: isMetricPresent(keysTotal) ? t('dashboard.tile_keys_of', { value: num(keysTotal) }) : undefined,
     },
     {
-      id: 'traffic',
+      icon: ArrowDownUp,
       label: t('dashboard.total_traffic'),
       to: '/monitoring',
       value: <MetricValue value={bytes ? bytes.value : null} unit={bytes?.unit} />,
@@ -151,17 +104,100 @@ export function DashboardMetrics(props: DashboardMetricsProps) {
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 self-start">
-      {tiles.map((tile) =>
-        tile.hint ? (
-          <Tooltip key={tile.id}>
-            <TooltipTrigger render={<TileLink tile={tile} loading={loading} />} />
-            <TooltipContent side="bottom">{tile.hint}</TooltipContent>
+    <div className="grid min-w-0 gap-3 sm:gap-5 xl:grid-cols-[minmax(0,1.85fr)_minmax(340px,1fr)]">
+      <section className="flex min-w-0 flex-col rounded-surface border border-hairline bg-card p-4 sm:p-5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Tooltip>
+            <TooltipTrigger
+              render={<Link to="/monitoring" className="text-body font-semibold hover:text-brand-ink sm:text-base" />}
+            >
+              {t('common.people_online')}
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              <span className="block max-w-xs space-y-1">
+                {isMetricPresent(people15m) && (
+                  <span className="block">{t('dashboard.people_15m', { value: num(people15m) })}</span>
+                )}
+                <span className="block">{t('dashboard.people_hint')}</span>
+              </span>
+            </TooltipContent>
           </Tooltip>
-        ) : (
-          <TileLink key={tile.id} tile={tile} loading={loading} />
-        ),
-      )}
+          <SegmentedControl
+            className="border-transparent bg-background [&_button]:px-2 [&_button]:text-xs [&_button]:font-medium sm:[&_button]:px-3 [&_button[aria-checked=true]]:bg-hairline-strong"
+            label={t('monitoring.range_label')}
+            value={props.range}
+            onChange={props.onRange}
+            options={MONITORING_RANGES.map((r) => ({ value: r, label: t(`refresh.range_${r}`) }))}
+          />
+        </div>
+        <div className="mt-1 mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span className="text-[30px] leading-tight font-semibold tracking-tight tabular-nums sm:text-[40px] [&_[data-metric=absent]]:text-body">
+            {loading ? (
+              <Skeleton className="h-10 w-24" />
+            ) : (
+              <MetricValue
+                value={people}
+                format={(v) => t('common.approx', { value: num(v), context: v === 0 ? 'zero' : undefined })}
+              />
+            )}
+          </span>
+          {isMetricPresent(connections) && (
+            <span className="text-label text-mute sm:text-body">
+              {t('common.connections_count', { value: num(connections) })}
+            </span>
+          )}
+        </div>
+        <div className="relative min-h-[108px] flex-1 sm:min-h-44">
+          <div className="absolute inset-0">
+            {props.chartLoading ? (
+              <Skeleton className="h-full" />
+            ) : props.trends?.people?.length ? (
+              <Suspense fallback={<Skeleton className="h-full" />}>
+                <PeopleChart trends={props.trends} range={props.range} />
+              </Suspense>
+            ) : (
+              <p role="status" className="grid h-full place-items-center text-center text-label text-mute">
+                {t(props.chartError ? 'common.error_generic' : 'dashboard.sessions_chart_empty')}
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+      <section className="flex min-w-0 flex-col justify-between rounded-surface border border-hairline bg-card px-4 py-1 sm:px-6 sm:py-3">
+        <div className="hidden items-center justify-between gap-2 py-2 sm:flex">
+          <h2 className="text-title">{t('refresh.state')}</h2>
+          <Link className="inline-flex items-center gap-1 text-label text-brand-ink hover:underline" to="/monitoring">
+            {t('nav.monitoring')}
+            <ArrowUpRight size={15} />
+          </Link>
+        </div>
+        {props.notice}
+        <div className="divide-y divide-hairline">
+          {rows.map(({ icon: Icon, label, to, value, sub, subTone }) => (
+            <Link key={to} to={to} className="group flex min-h-10 flex-wrap items-center gap-x-2 py-2.5 tabular-nums sm:min-h-14">
+              <span className="flex flex-1 items-center gap-2 text-label text-mute group-hover:text-brand-ink sm:text-body">
+                <Icon className="size-4 shrink-0" strokeWidth={1.6} />
+                {label}
+              </span>
+              <span className="font-semibold sm:text-base [&_[data-metric=absent]]:text-label">
+                {loading ? <Skeleton className="h-5 w-12" /> : value}
+              </span>
+              {!loading && sub && (
+                <span
+                  className={cn(
+                    'text-label text-mute',
+                    to !== '/users' && 'basis-full pl-6 text-micro',
+                    to === '/monitoring' && 'max-sm:sr-only',
+                    subTone,
+                  )}
+                >
+                  {sub}
+                </span>
+              )}
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

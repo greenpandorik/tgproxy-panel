@@ -21,6 +21,7 @@ import { NoServers } from '@/pages/nodes/NoServers';
 import { ApiError } from '@/lib/api';
 import { seriesPalette } from '@/lib/chart';
 
+import { ConnectionComparison } from './ConnectionComparison';
 import { FleetCarriersCard } from './FleetCarriersCard';
 import { FleetSummary } from './FleetSummary';
 import { inServerOrder } from './fleetFacts';
@@ -34,7 +35,7 @@ import type { MonitoringNode, MonitoringPoint, NodeEngine } from '@/api/types';
 // recharts stays out of the shell bundle - only NodeSeriesChart.tsx imports it.
 const NodeSeriesChart = lazy(() => import('./NodeSeriesChart').then((m) => ({ default: m.NodeSeriesChart })));
 
-const VIEWS = ['overview', 'nodes', 'web'] as const;
+const VIEWS = ['overview', 'nodes', 'compare', 'web'] as const;
 
 const DEFAULT_BRAND_PRIMARY = '#0b7285';
 const DEFAULT_BRAND_ACCENT = '#099268';
@@ -135,8 +136,8 @@ function MonitoringView() {
   const series = overviewQuery.data?.series ?? {};
   const entries = inServerOrder(overviewQuery.data?.nodes ?? [], servers);
   const certs = new Map((overviewQuery.data?.nodes ?? []).map((n) => [n.node_id, n.cert_expires_at]));
-  const loading = overviewQuery.isLoading || nodesQuery.isLoading;
-  const failed = overviewQuery.isError || nodesQuery.isError;
+  const loading = (view !== 'compare' && overviewQuery.isLoading) || nodesQuery.isLoading;
+  const failed = (view !== 'compare' && overviewQuery.isError) || (nodesQuery.isError && !nodesQuery.data);
   const error = overviewQuery.error ?? nodesQuery.error;
 
   const colors = useMemo((): [string, string, string] => {
@@ -173,6 +174,7 @@ function MonitoringView() {
     if (servers.length === 0) {
       return <NoServers />;
     }
+    if (view === 'compare') return <ConnectionComparison nodes={servers} />;
     if (view === 'nodes') {
       return (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -214,7 +216,7 @@ function MonitoringView() {
     <>
       <PageHeader
         title={t('monitoring.title')}
-        description={t('workspace.monitoring_hint')}
+        description={view === 'compare' ? undefined : t('workspace.monitoring_hint')}
         actions={
           <>
             <HelpButton topic="monitoring" />
@@ -234,7 +236,10 @@ function MonitoringView() {
         label={t('monitoring.view_label')}
         value={view}
         onChange={setView}
-        items={VIEWS.map((value) => ({ value, label: t(`monitoring.view_${value}`) }))}
+        items={VIEWS.map((value) => ({
+          value,
+          label: value === 'compare' ? t('refresh.compare_tab') : t(`monitoring.view_${value}`),
+        }))}
       />
 
       {body()}

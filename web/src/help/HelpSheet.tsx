@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -24,6 +24,50 @@ function useNotes(topic: HelpTopic): string[] {
 
 export function HelpSheet({ topic, open, onOpenChange }: HelpSheetProps) {
   const { t, i18n } = useTranslation();
+  const lang = i18n.language?.startsWith('en') ? 'en' : 'ru';
+  const [failed, setFailed] = useState('');
+  const [, refresh] = useState(0);
+  const loaded = !!i18n.getResource(lang, 'translation', 'help.topics');
+  useEffect(() => {
+    if (!open || loaded || failed === lang) return;
+    let active = true;
+    const bundle = lang === 'ru' ? import('../i18n/help-ru.json') : import('../i18n/help-en.json');
+    void bundle.then(
+      ({ default: data }) => {
+        if (!active) return;
+        i18n.addResourceBundle(lang, 'translation', data, true, true);
+        refresh((n) => n + 1);
+      },
+      () => {
+        if (active) setFailed(lang);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [open, lang, loaded, failed, i18n]);
+
+  if (!loaded)
+    return (
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent side="right" className="sm:max-w-[420px]">
+          <SheetHeader>
+            <SheetTitle>{t('help.title')}</SheetTitle>
+            <SheetDescription role="status">{t(failed === lang ? 'common.page_error' : 'common.state.loading')}</SheetDescription>
+            {failed === lang && (
+              <button className="self-start text-brand-ink" onClick={() => setFailed('')}>
+                {t('common.refresh')}
+              </button>
+            )}
+          </SheetHeader>
+        </SheetContent>
+      </Sheet>
+    );
+  return <TopicSheet {...{ topic, open, onOpenChange }} />;
+}
+
+function TopicSheet({ topic, open, onOpenChange }: HelpSheetProps) {
+  const { t, i18n } = useTranslation();
   const def = HELP_TOPICS[topic];
   const base = `help.topics.${topic}`;
   const notes = useNotes(topic);
@@ -35,12 +79,7 @@ export function HelpSheet({ topic, open, onOpenChange }: HelpSheetProps) {
       {/* Focus the scroll body on open: base-ui would otherwise focus the first
           tabbable element, the "read more" link at the very bottom, and scroll
           the whole body to it. */}
-      <SheetContent
-        side="right"
-        className="w-full gap-0 sm:max-w-[420px]"
-        aria-label={t('help.open')}
-        initialFocus={bodyRef}
-      >
+      <SheetContent side="right" className="w-full gap-0 sm:max-w-[420px]" aria-label={t('help.open')} initialFocus={bodyRef}>
         <SheetHeader className="pr-12">
           <p className="micro text-mute">{t('help.title')}</p>
           <SheetTitle>{t(`${base}.title`)}</SheetTitle>

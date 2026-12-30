@@ -1270,6 +1270,47 @@ func (q *Queries) NodeLiveSnapshot(ctx context.Context, arg NodeLiveSnapshotPara
 	return i, err
 }
 
+const nodeReportingIntervals = `-- name: NodeReportingIntervals :many
+SELECT node_id,
+       floor(extract(epoch FROM (taken_at - $1::timestamptz)) / 1800)::int AS bucket
+FROM node_stats_snapshots
+WHERE taken_at >= $1 AND taken_at < $2::timestamptz
+GROUP BY node_id, 2
+ORDER BY node_id, 2
+`
+
+type NodeReportingIntervalsParams struct {
+	Since   time.Time `json:"since"`
+	UntilAt time.Time `json:"until_at"`
+}
+
+type NodeReportingIntervalsRow struct {
+	NodeID uuid.UUID `json:"node_id"`
+	Bucket int32     `json:"bucket"`
+}
+
+// Half-hour intervals with an actual reading, oldest first. Silence may
+// also mean monitoring was unavailable, so this is not an uptime estimate.
+func (q *Queries) NodeReportingIntervals(ctx context.Context, arg NodeReportingIntervalsParams) ([]NodeReportingIntervalsRow, error) {
+	rows, err := q.db.Query(ctx, nodeReportingIntervals, arg.Since, arg.UntilAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []NodeReportingIntervalsRow{}
+	for rows.Next() {
+		var i NodeReportingIntervalsRow
+		if err := rows.Scan(&i.NodeID, &i.Bucket); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const resolveNodeAlerts = `-- name: ResolveNodeAlerts :execrows
 UPDATE alerts SET resolved_at = now() WHERE node_id = $1 AND kind = $2 AND resolved_at IS NULL
 `

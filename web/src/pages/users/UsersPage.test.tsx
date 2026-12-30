@@ -48,14 +48,14 @@ function json(body: unknown) {
 
 const AMS = { id: 'n-ams', name: 'Amsterdam', hostname: 'ams1.proxy-demo.net', engine: 'telemt' };
 
-function mockApi(items: AccessKey[], total = items.length) {
+function mockApi(items: AccessKey[], total = items.length, role: 'owner' | 'viewer' | 'admin' = 'owner') {
   const calls: string[] = [];
   vi.stubGlobal(
     'fetch',
     vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
       calls.push(url);
-      if (url.includes('/auth/me')) return json({ id: 'u1', username: 'root', role: 'owner', features: { totp: false } });
+      if (url.includes('/auth/me')) return json({ id: 'u1', username: 'root', role, features: { totp: false } });
       if (url.includes('/keys/summary')) {
         return json({ total, active: total - 3, expiring: 1, expired: 1, disabled: 2, revoked: 0 });
       }
@@ -67,6 +67,7 @@ function mockApi(items: AccessKey[], total = items.length) {
     }),
   );
   return {
+    calls,
     lists: () => calls.filter((u) => u.includes('/api/v1/keys?')).map((u) => new URL(u, 'http://panel.test').searchParams),
   };
 }
@@ -128,7 +129,11 @@ describe('UsersPage pagination', () => {
     renderPage();
 
     const pages = await screen.findByRole('navigation', { name: 'Страницы' });
-    expect(within(pages).getAllByRole('button').map((b) => b.textContent)).toEqual(['', '1', '2', '3', '6', '']);
+    expect(
+      within(pages)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['', '1', '2', '3', '6', '']);
     expect(within(pages).getByRole('button', { name: 'Страница 1' })).toHaveAttribute('aria-current', 'page');
     expect(within(pages).getByRole('button', { name: 'Предыдущая страница' })).toBeDisabled();
 
@@ -217,5 +222,72 @@ describe('UsersPage activity', () => {
     expect((await screen.findAllByText('В сети, ≈ 2 устр.')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('6 соединений').length).toBeGreaterThan(0);
     expect(screen.getByText('Не в сети')).toBeInTheDocument();
+  });
+});
+
+describe('User sheet and role restrictions', () => {
+  beforeEach(() => {
+    setLang('ru');
+    window.localStorage.clear();
+  });
+
+  it('returns keyboard focus to the user on the filtered page and keeps the selected rows', async () => {
+    const member = user('u-1', 'Ольга К.');
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    member.expires_at = tomorrow.toISOString();
+    const api = mockApi([member], 87);
+    renderPage('/users?q=Ольга&node=n-ams&state=expiring&page=3');
+    const row = (await screen.findAllByText('Ольга К.'))[0].closest('tr') as HTMLElement;
+    expect(within(row).getByText('ОК')).toBeInTheDocument();
+    expect(within(row).getByText('Завтра')).toHaveAttribute('datetime', member.expires_at);
+    const checkbox = within(row).getByRole('checkbox');
+    const opener = within(row).getByRole('button', { name: 'Ольга К.' });
+    await userEvent.click(checkbox);
+    await userEvent.click(within(row).getByText('Активен'));
+    const sheet = await screen.findByRole('dialog', { name: 'Ольга К.' });
+    expect(sheet).toHaveAttribute('data-side', 'right');
+    expect(where().get('user')).toBe('u-1');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(opener).toHaveFocus());
+    expect(checkbox).toBeChecked();
+    expect(Object.fromEntries(where())).toEqual({ q: 'Ольга', node: 'n-ams', state: 'expiring', page: '3' });
+    expect(api.calls.some((path) => path.includes('/subscription-service'))).toBe(false);
+  });
+
+  it('keeps viewer deep links read-only and never requests service settings or private links', async () => {
+    const member = { ...user('u-1', 'Ольга К.'), type: 'SHARED' as const, note: 'Группа' };
+    const api = mockApi([member], 1, 'viewer');
+    renderPage('/users?create=1');
+    const button = (await screen.findAllByRole('button', { name: /Ольга К\./ }))[0];
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Новый пользователь' })).toBeNull();
+    await userEvent.click(button);
+    const sheet = await screen.findByRole('dialog', { name: 'Ольга К.' });
+    expect(within(sheet).getByText('Группа')).toBeVisible();
+    expect(sheet.querySelector('input, form, textarea, [role="switch"]')).toBeNull();
+    expect(within(sheet).queryByRole('button', { name: /Прямые ссылки|Сохранить|Действия/ })).toBeNull();
+    await userEvent.click(within(sheet).getByRole('tab', { name: 'Доступ и серверы' }));
+    expect(within(sheet).queryByRole('checkbox')).toBeNull();
+    expect(api.calls.some((path) => path.includes('/subscription-service') || path.includes('/links'))).toBe(false);
+  });
+
+  it('waits for the shared-user editor before loading the service domain for an administrator', async () => {
+    const api = mockApi([{ ...user('u-1', 'Команда'), type: 'SHARED' }], 1, 'admin');
+    renderPage();
+    const open = (await screen.findAllByRole('button', { name: /Команда/ }))[0];
+    expect(api.calls.some((path) => path.includes('/subscription-service'))).toBe(false);
+    await userEvent.click(open);
+    await waitFor(() => expect(api.calls.some((path) => path.includes('/subscription-service'))).toBe(true));
+  });
+
+  it('keeps a filter selected before the pending search is applied', async () => {
+    mockApi([user('u-1', 'Ольга К.')], 132);
+    renderPage('/users?page=3');
+    await userEvent.type(await screen.findByRole('searchbox'), 'Оля');
+    await userEvent.click(screen.getByRole('button', { name: /^Скоро истекают/ }));
+    await waitFor(() => expect(where().get('q')).toBe('Оля'));
+    expect(where().get('state')).toBe('expiring');
+    expect(where().has('page')).toBe(false);
   });
 });

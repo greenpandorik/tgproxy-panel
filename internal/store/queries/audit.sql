@@ -13,10 +13,11 @@ ORDER BY a.created_at DESC, a.id DESC LIMIT $1 OFFSET $2;
 SELECT count(*) FROM audit_log;
 
 -- name: ListAuditFiltered :many
-SELECT a.*, u.username FROM audit_log a LEFT JOIN admin_users u ON u.id = a.admin_user_id
+SELECT a.*, u.username, audit_result(a.action, a.meta)::text AS result FROM audit_log a LEFT JOIN admin_users u ON u.id = a.admin_user_id
 WHERE (sqlc.narg('action')::text IS NULL OR a.action LIKE sqlc.narg('action') || '%' ESCAPE '\')
   AND (sqlc.narg('username')::text IS NULL OR u.username = sqlc.narg('username'))
   AND (sqlc.narg('from_at')::timestamptz IS NULL OR a.created_at >= sqlc.narg('from_at'))
+  AND (sqlc.narg('result')::text IS NULL OR audit_result(a.action, a.meta) = sqlc.narg('result'))
   AND (sqlc.narg('to_at')::timestamptz IS NULL OR a.created_at <= sqlc.narg('to_at'))
 ORDER BY a.created_at DESC, a.id DESC LIMIT $1 OFFSET $2;
 
@@ -25,6 +26,7 @@ SELECT count(*) FROM audit_log a LEFT JOIN admin_users u ON u.id = a.admin_user_
 WHERE (sqlc.narg('action')::text IS NULL OR a.action LIKE sqlc.narg('action') || '%' ESCAPE '\')
   AND (sqlc.narg('username')::text IS NULL OR u.username = sqlc.narg('username'))
   AND (sqlc.narg('from_at')::timestamptz IS NULL OR a.created_at >= sqlc.narg('from_at'))
+  AND (sqlc.narg('result')::text IS NULL OR audit_result(a.action, a.meta) = sqlc.narg('result'))
   AND (sqlc.narg('to_at')::timestamptz IS NULL OR a.created_at <= sqlc.narg('to_at'));
 
 -- name: DeleteOldAudit :execrows

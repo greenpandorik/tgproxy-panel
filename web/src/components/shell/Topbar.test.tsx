@@ -28,7 +28,7 @@ function renderTopbar({ onOpenCommand = () => {} }: { onOpenCommand?: () => void
       <MemoryRouter initialEntries={['/']}>
         <ThemeProvider>
           <AuthProvider>
-            <Topbar onOpenMenu={() => {}} onOpenCommand={onOpenCommand} />
+            <Topbar onOpenCommand={onOpenCommand} />
           </AuthProvider>
         </ThemeProvider>
       </MemoryRouter>
@@ -68,8 +68,8 @@ describe('Topbar status chips', () => {
 
   it('shows version, stars and the fleet in the header', () => {
     renderTopbar();
-    expect(screen.getByTestId('version-chip')).toHaveTextContent('v1.2.0');
-    expect(screen.getByTestId('github-chip')).toHaveTextContent('12k');
+    expect(screen.queryByTestId('version-chip')).toBeNull();
+    expect(screen.queryByTestId('github-chip')).toBeNull();
     expect(screen.getByTestId('nodes-chip')).toHaveTextContent('2/2');
   });
 

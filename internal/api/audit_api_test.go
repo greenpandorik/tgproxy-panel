@@ -176,3 +176,38 @@ func TestFailedLoginsAreAudited(t *testing.T) {
 		t.Fatalf("reasons %v, want both bad_password and unknown_user", reasons)
 	}
 }
+
+func TestAuditResultBeforePagination(t *testing.T) {
+	h, c, _ := ownerWithNode(t)
+	_, err := h.Store.Pool.Exec(t.Context(), `INSERT INTO audit_log(action,meta) VALUES
+ ('node.check','{"all_ok":false}'),('node.check','{"all_ok":true}'),('node.apply','{}'),
+ ('settings.telegram_test','{"ok":false}'),('auth.login_failed','{}'),('branding.asset_copy_failed','{}')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		query, result string
+		count         int
+	}{
+		{"result=error&per_page=1&page=2", "error", 4},
+		{"result=success&action=node.check", "success", 1},
+		{"result=error&action=node.check", "error", 1},
+		{"action=node.apply", "unknown", 1},
+	} {
+		var out struct {
+			Items []struct {
+				Result string `json:"result"`
+			} `json:"items"`
+			Total int `json:"total"`
+		}
+		c.JSON(c.Get("/api/v1/audit?"+tc.query), &out)
+		if out.Total != tc.count || len(out.Items) != 1 || out.Items[0].Result != tc.result {
+			t.Errorf("%s: %+v", tc.query, out)
+		}
+	}
+	resp := c.Get("/api/v1/audit?result=arbitrary")
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != 400 {
+		t.Errorf("status: %d", resp.StatusCode)
+	}
+}

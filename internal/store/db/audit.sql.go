@@ -28,13 +28,15 @@ SELECT count(*) FROM audit_log a LEFT JOIN admin_users u ON u.id = a.admin_user_
 WHERE ($1::text IS NULL OR a.action LIKE $1 || '%' ESCAPE '\')
   AND ($2::text IS NULL OR u.username = $2)
   AND ($3::timestamptz IS NULL OR a.created_at >= $3)
-  AND ($4::timestamptz IS NULL OR a.created_at <= $4)
+  AND ($4::text IS NULL OR audit_result(a.action, a.meta) = $4)
+  AND ($5::timestamptz IS NULL OR a.created_at <= $5)
 `
 
 type CountAuditFilteredParams struct {
 	Action   *string    `json:"action"`
 	Username *string    `json:"username"`
 	FromAt   *time.Time `json:"from_at"`
+	Result   *string    `json:"result"`
 	ToAt     *time.Time `json:"to_at"`
 }
 
@@ -43,6 +45,7 @@ func (q *Queries) CountAuditFiltered(ctx context.Context, arg CountAuditFiltered
 		arg.Action,
 		arg.Username,
 		arg.FromAt,
+		arg.Result,
 		arg.ToAt,
 	)
 	var count int64
@@ -144,11 +147,12 @@ func (q *Queries) ListAudit(ctx context.Context, arg ListAuditParams) ([]ListAud
 }
 
 const listAuditFiltered = `-- name: ListAuditFiltered :many
-SELECT a.id, a.admin_user_id, a.action, a.target_type, a.target_id, a.meta, a.ip, a.created_at, u.username FROM audit_log a LEFT JOIN admin_users u ON u.id = a.admin_user_id
+SELECT a.id, a.admin_user_id, a.action, a.target_type, a.target_id, a.meta, a.ip, a.created_at, u.username, audit_result(a.action, a.meta)::text AS result FROM audit_log a LEFT JOIN admin_users u ON u.id = a.admin_user_id
 WHERE ($3::text IS NULL OR a.action LIKE $3 || '%' ESCAPE '\')
   AND ($4::text IS NULL OR u.username = $4)
   AND ($5::timestamptz IS NULL OR a.created_at >= $5)
-  AND ($6::timestamptz IS NULL OR a.created_at <= $6)
+  AND ($6::text IS NULL OR audit_result(a.action, a.meta) = $6)
+  AND ($7::timestamptz IS NULL OR a.created_at <= $7)
 ORDER BY a.created_at DESC, a.id DESC LIMIT $1 OFFSET $2
 `
 
@@ -158,6 +162,7 @@ type ListAuditFilteredParams struct {
 	Action   *string    `json:"action"`
 	Username *string    `json:"username"`
 	FromAt   *time.Time `json:"from_at"`
+	Result   *string    `json:"result"`
 	ToAt     *time.Time `json:"to_at"`
 }
 
@@ -171,6 +176,7 @@ type ListAuditFilteredRow struct {
 	Ip          string        `json:"ip"`
 	CreatedAt   time.Time     `json:"created_at"`
 	Username    *string       `json:"username"`
+	Result      string        `json:"result"`
 }
 
 func (q *Queries) ListAuditFiltered(ctx context.Context, arg ListAuditFilteredParams) ([]ListAuditFilteredRow, error) {
@@ -180,6 +186,7 @@ func (q *Queries) ListAuditFiltered(ctx context.Context, arg ListAuditFilteredPa
 		arg.Action,
 		arg.Username,
 		arg.FromAt,
+		arg.Result,
 		arg.ToAt,
 	)
 	if err != nil {
@@ -199,6 +206,7 @@ func (q *Queries) ListAuditFiltered(ctx context.Context, arg ListAuditFilteredPa
 			&i.Ip,
 			&i.CreatedAt,
 			&i.Username,
+			&i.Result,
 		); err != nil {
 			return nil, err
 		}

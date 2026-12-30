@@ -14,12 +14,15 @@ import (
 )
 
 const countNodesByStatus = `-- name: CountNodesByStatus :many
-SELECT status, count(*) AS n FROM nodes GROUP BY status
+SELECT status, count(*) AS n,
+       count(*) FILTER (WHERE status = 'offline' AND last_seen_at IS NULL) AS awaiting_first
+FROM nodes GROUP BY status
 `
 
 type CountNodesByStatusRow struct {
-	Status NodeStatus `json:"status"`
-	N      int64      `json:"n"`
+	Status        NodeStatus `json:"status"`
+	N             int64      `json:"n"`
+	AwaitingFirst int64      `json:"awaiting_first"`
 }
 
 func (q *Queries) CountNodesByStatus(ctx context.Context) ([]CountNodesByStatusRow, error) {
@@ -31,7 +34,7 @@ func (q *Queries) CountNodesByStatus(ctx context.Context) ([]CountNodesByStatusR
 	items := []CountNodesByStatusRow{}
 	for rows.Next() {
 		var i CountNodesByStatusRow
-		if err := rows.Scan(&i.Status, &i.N); err != nil {
+		if err := rows.Scan(&i.Status, &i.N, &i.AwaitingFirst); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -33,6 +33,10 @@ func TestLoadConfigProtectsSecrets(t *testing.T) {
 			if e := os.WriteFile(path, []byte(tc.body), tc.mode); e != nil {
 				t.Fatal(e)
 			}
+			// Make the intended permissions independent of the test runner’s umask.
+			if err := os.Chmod(path, tc.mode); err != nil {
+				t.Fatal(err)
+			}
 			_, e := LoadConfig(path)
 			if (e == nil) != tc.valid {
 				t.Fatalf("valid=%v error=%v", tc.valid, e)
