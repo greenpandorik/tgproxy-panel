@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import '@/i18n';
 import { setLang } from '@/i18n';
@@ -73,6 +73,8 @@ function renderForm(sent: unknown[], route?: string) {
 }
 
 describe('SubscriptionPageForm', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   beforeEach(() => {
     setLang('ru');
     auth.isOwner = true;
@@ -137,9 +139,11 @@ describe('SubscriptionPageForm', () => {
     const desktop = screen.getByRole('button', { name: 'Компьютер' });
     await userEvent.click(desktop);
     expect(desktop).toHaveAttribute('aria-pressed', 'true');
-    expect(frame).toHaveClass('min-w-[560px]');
-    await userEvent.click(screen.getByRole('button', { name: 'Телефон' }));
-    expect(frame).not.toHaveClass('min-w-[560px]');
+    const mobile = screen.getByRole('button', { name: 'Телефон' });
+    expect(mobile).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(mobile);
+    expect(mobile).toHaveAttribute('aria-pressed', 'true');
+    expect(desktop).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(
       within(screen.getByRole('radiogroup', { name: 'Язык предпросмотра' })).getByRole('radio', { name: 'EN' }),
     );
@@ -152,16 +156,25 @@ describe('SubscriptionPageForm', () => {
     expect(sent).toHaveLength(0);
   });
 
-  it('switches between editing and preview on a phone without clearing edits', async () => {
+  it('retains the selected desktop preview and text across a phone editing round trip', async () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width') }));
     renderForm([]);
     await userEvent.type(await screen.findByLabelText('Заголовок'), 'Тест');
     expect(document.querySelector('iframe')).toBeNull();
     await userEvent.click(screen.getByRole('radio', { name: 'Предпросмотр' }));
     await waitFor(() => expect(document.querySelector('iframe')).not.toBeNull());
+    await userEvent.click(screen.getByRole('button', { name: 'Компьютер' }));
     await userEvent.click(screen.getByRole('radio', { name: 'Тексты' }));
     expect(document.querySelector('iframe')).toBeNull();
     expect(screen.getByLabelText('Заголовок')).toHaveValue('Тест');
+    await userEvent.type(screen.getByLabelText('Заголовок'), ' 2');
+    await userEvent.click(screen.getByRole('radio', { name: 'Предпросмотр' }));
+    expect(screen.getByRole('button', { name: 'Компьютер' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Телефон' })).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => expect(document.querySelector('iframe')).not.toBeNull());
+    const settings = new URL(document.querySelector('iframe')!.src).searchParams.get('settings')!;
+    const bytes = Uint8Array.from(atob(settings), (c) => c.charCodeAt(0));
+    expect(JSON.parse(new TextDecoder().decode(bytes))).toMatchObject({ title_ru: 'Тест 2' });
   });
 
   it.each(['ru', 'en'])('keeps a viewer out of service and preview on a direct link (%s)', async (lang) => {

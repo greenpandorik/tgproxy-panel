@@ -135,3 +135,35 @@ it('summarizes changes, rejects out-of-range intervals and discards the draft wi
   expect(calls).not.toContain('PUT');
   expect(window.localStorage.getItem('tgwp.draft.settings-panel')).toBeNull();
 });
+
+it.each([
+  { role: 'viewer', enabled: false, language: 'ru', status: 'Выключены' },
+  { role: 'viewer', enabled: true, language: 'en', status: 'On' },
+  { role: 'admin', enabled: true, language: 'ru', status: 'Включены' },
+  { role: 'admin', enabled: false, language: 'en', status: 'Off' },
+] as const)(
+  'shows a localized read-only Telegram status to $role when alerts are $status',
+  async ({ role, enabled, language, status }) => {
+    setLang(language);
+    const settings = { ...SETTINGS, telegram_alerts: { ...SETTINGS.telegram_alerts, enabled } };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => json(String(input).endsWith('/auth/me') ? { ...ME, role } : settings)),
+    );
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <AuthProvider>
+            <PanelForm />
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText(status)).toBeVisible();
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.queryByRole('spinbutton')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Сохранить|Save/ })).toBeNull();
+    if (enabled) expect(screen.getByText('42')).toBeVisible();
+  },
+);

@@ -8,16 +8,19 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
+export type PreviewDevice = 'mobile' | 'desktop';
+
 interface PreviewProps {
+  device: PreviewDevice;
+  onDevice: (device: PreviewDevice) => void;
   language: 'ru' | 'en';
   onLanguage: (language: 'ru' | 'en') => void;
   payload: string | null;
 }
 
-export function SubscriptionPreview({ language, onLanguage, payload }: PreviewProps) {
+export function SubscriptionPreview({ language, onLanguage, device, onDevice, payload }: PreviewProps) {
   const { t } = useTranslation();
   const [src, setSrc] = useState('');
-  const [device, setDevice] = useState<'mobile' | 'desktop'>('mobile');
 
   useEffect(() => {
     if (!payload) return;
@@ -53,7 +56,7 @@ export function SubscriptionPreview({ language, onLanguage, payload }: PreviewPr
                     aria-label={t(`adminRefresh.subscription.${value}`)}
                     title={t(`adminRefresh.subscription.${value}`)}
                     aria-pressed={device === value}
-                    onClick={() => setDevice(value)}
+                    onClick={() => onDevice(value)}
                   >
                     <Icon aria-hidden="true" />
                   </Button>

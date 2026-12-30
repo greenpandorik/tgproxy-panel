@@ -24,7 +24,7 @@ import { ApiError } from '@/lib/api';
 import { useMediaQuery } from '@/lib/useMediaQuery';
 import { cn } from '@/lib/utils';
 
-import { SubscriptionPreview } from './SubscriptionPreview';
+import { SubscriptionPreview, type PreviewDevice } from './SubscriptionPreview';
 
 import { Arriving, FormFooter } from '@/pages/settings/formShell';
 
@@ -220,6 +220,7 @@ export function SubscriptionPageForm() {
   const putSettings = usePutSettings();
   const narrow = useMediaQuery('(max-width: 79.999rem)');
   const [view, setView] = useState<'texts' | 'preview'>('texts');
+  const [device, setDevice] = useState<PreviewDevice>('mobile');
   const [chosenLang, setTextLang] = useState<TextLang | null>(null);
 
   const {
@@ -569,7 +570,13 @@ export function SubscriptionPageForm() {
           </form>
         )}
         {isWriter && (!narrow || view === 'preview') && (
-          <SubscriptionPreview language={textLang} onLanguage={setTextLang} payload={payload} />
+          <SubscriptionPreview
+            language={textLang}
+            onLanguage={setTextLang}
+            device={device}
+            onDevice={setDevice}
+            payload={payload}
+          />
         )}
       </div>
     </>

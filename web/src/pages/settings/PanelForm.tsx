@@ -243,26 +243,35 @@ export function PanelForm() {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-1">
-                  <Label htmlFor="panel-telegram-enabled" className="font-semibold">
-                    {t('settings.panel_telegram_alerts')}
-                  </Label>
+                  {isOwner ? (
+                    <Label htmlFor="panel-telegram-enabled" className="font-semibold">
+                      {t('settings.panel_telegram_alerts')}
+                    </Label>
+                  ) : (
+                    <span className="text-body font-semibold">{t('settings.panel_telegram_alerts')}</span>
+                  )}
                   <HelpButton topic="settings.telegram" />
                 </div>
                 <p className="text-label text-mute">{t('settings.panel_telegram_hint')}</p>
               </div>
-              <Controller
-                control={control}
-                name="telegram_enabled"
-                render={({ field }) => (
-                  <Switch
-                    id="panel-telegram-enabled"
-                    aria-label={t('settings.panel_telegram_enabled')}
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                    disabled={!isOwner}
-                  />
-                )}
-              />
+              {isOwner ? (
+                <Controller
+                  control={control}
+                  name="telegram_enabled"
+                  render={({ field }) => (
+                    <Switch
+                      id="panel-telegram-enabled"
+                      aria-label={t('settings.panel_telegram_enabled')}
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  )}
+                />
+              ) : (
+                <span className={cn('shrink-0 text-body', telegramEnabled ? 'text-ok' : 'text-mute')}>
+                  {t(telegramEnabled ? 'adminRefresh.settings.alertsOn' : 'adminRefresh.settings.alertsOff')}
+                </span>
+              )}
             </div>
             {telegramEnabled && !isOwner && (
               <dl className="grid gap-3 text-body sm:grid-cols-2 [&_dt]:text-label [&_dt]:text-mute">
