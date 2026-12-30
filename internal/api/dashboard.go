@@ -30,7 +30,8 @@ func (s *Server) handleDashboardSummary(w http.ResponseWriter, r *http.Request) 
 	nodes := map[string]int{"pending": 0, "online": 0, "offline": 0, "degraded": 0}
 	nodeTotal := 0
 	for _, c := range nodeRows {
-		nodes[string(c.Status)] = int(c.N)
+		nodes[string(c.Status)] += int(c.N - c.AwaitingFirst)
+		nodes["pending"] += int(c.AwaitingFirst)
 		nodeTotal += int(c.N)
 	}
 	nodes["total"] = nodeTotal

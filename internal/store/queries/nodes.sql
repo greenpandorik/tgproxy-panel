@@ -139,7 +139,9 @@ DELETE FROM nodes WHERE id = $1;
 UPDATE nodes SET last_check = $2 WHERE id = $1;
 
 -- name: CountNodesByStatus :many
-SELECT status, count(*) AS n FROM nodes GROUP BY status;
+SELECT status, count(*) AS n,
+       count(*) FILTER (WHERE status = 'offline' AND last_seen_at IS NULL) AS awaiting_first
+FROM nodes GROUP BY status;
 
 -- ListNodesWithCounts is ListNodes plus each node's profile count, so the list
 -- endpoint no longer issues one CountNodeProfiles round trip per node.

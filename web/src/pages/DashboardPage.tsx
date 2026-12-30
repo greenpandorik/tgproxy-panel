@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
-import { useDashboardSummary, useDashboardTrends } from '@/api/dashboard';
+import { reportingFor, useDashboardSummary, useDashboardTrends } from '@/api/dashboard';
 import { useNodes } from '@/api/nodes';
 import { useAuth } from '@/auth/AuthProvider';
 import { ErrorState } from '@/components/common/ErrorState';
@@ -158,7 +158,7 @@ export function DashboardPage() {
               <ChevronRight size={15} />
             </Link>
           </div>
-          {loading ? <CardsSkeleton /> : <ServerCards nodes={nodes} writer={isWriter} reporting={trends?.reporting} />}
+          {loading ? <CardsSkeleton /> : <ServerCards nodes={nodes} writer={isWriter} reporting={reportingFor(trendsQuery)} />}
         </section>
       )}
       <div className="flex flex-wrap items-baseline justify-between gap-3">

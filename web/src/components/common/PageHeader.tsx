@@ -70,7 +70,7 @@ export function PageHeader({ title, count, description, actions }: PageHeaderPro
 
   return (
     <div className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
-      <div className="mr-auto flex min-w-0 flex-col gap-1.5 sm:flex-1">
+      <div className="mr-auto flex min-w-0 max-w-[calc(100%-2.5rem)] flex-col gap-1.5 sm:flex-1">
         <h1 className="text-display wrap-break-word text-foreground max-sm:text-[23px] max-sm:leading-9">
           {title}
           {count != null && <span className="ml-2.5 align-middle text-title font-medium text-mute tabular-nums">{count}</span>}

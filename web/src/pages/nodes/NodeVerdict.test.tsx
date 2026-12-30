@@ -11,7 +11,15 @@ import { nodeVerdict } from './serverVerdict';
 import type { Alert, DiagnosticsRun, Node } from '@/api/types';
 
 const node = (over: Partial<Node> = {}) =>
-  ({ id: 'n1', name: 'Test2', engine: 'telemt', status: 'online', online: true, last_seen_at: new Date().toISOString(), ...over }) as Node;
+  ({
+    id: 'n1',
+    name: 'Test2',
+    engine: 'telemt',
+    status: 'online',
+    online: true,
+    last_seen_at: new Date().toISOString(),
+    ...over,
+  }) as Node;
 
 const alert = (over: Partial<Alert>) => ({ id: 1, created_at: new Date().toISOString(), message: '', ...over }) as Alert;
 
@@ -37,7 +45,11 @@ describe('nodeVerdict', () => {
 
   it('lists this node’s open incidents by name, not by the server’s log line', () => {
     const v = verdictOf(node(), [
-      alert({ node_id: 'n1', kind: 'diagnostic_telemt_tls_front_errors', message: 'Scheduled check: telemt / tls_front_errors: …' }),
+      alert({
+        node_id: 'n1',
+        kind: 'diagnostic_telemt_tls_front_errors',
+        message: 'Scheduled check: telemt / tls_front_errors: …',
+      }),
       alert({ node_id: 'other', kind: 'node_offline' }),
     ]);
     expect(v.headline).toBe('Требует внимания: 1');
@@ -56,6 +68,18 @@ describe('NodeVerdict', () => {
   it('shows nothing while all is well', () => {
     const { container } = render(<NodeVerdict verdict={{ tone: 'ok', headline: 'Всё в порядке', lines: [] }} />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('waits after registration without showing outage or reinstall instructions', () => {
+    const v = verdictOf(node({ status: 'offline', online: false, last_seen_at: null }));
+    render(
+      <MemoryRouter>
+        <NodeVerdict verdict={v} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('Ждём первого подключения')).toBeVisible();
+    expect(screen.queryByText('systemctl status tgwp-agent')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('gives an offline server the commands to run and a way to the install command', () => {

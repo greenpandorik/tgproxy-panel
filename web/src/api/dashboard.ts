@@ -61,6 +61,17 @@ export const useDashboardTrends = (range: MonitoringRange = '24h') =>
     refetchInterval: 120_000,
   });
 
+export type ReportIntervals = number[] | 'loading' | 'unavailable';
+
+/** An empty array requires a successful response with no samples for this node. */
+export function reportingFor(query: Pick<UseQueryResult<DashboardTrends>, 'isLoading' | 'isError' | 'data'>) {
+  return (nodeId: string): ReportIntervals => {
+    if (query.isLoading) return 'loading';
+    if (query.isError || !query.data?.reporting) return 'unavailable';
+    return query.data.reporting[nodeId] ?? [];
+  };
+}
+
 /** Marks alerts read. They leave the list at once and come back if the panel refuses. */
 export const useReadAlerts = () => {
   const qc = useQueryClient();

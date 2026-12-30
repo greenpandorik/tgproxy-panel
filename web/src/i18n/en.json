@@ -2194,6 +2194,8 @@
     "method": "Each time you record, the panel uses the latest server reading. Data over two minutes old is omitted. Two samples alone cannot identify the cause of lag.",
     "privacy": "Readings reset when you switch servers or leave this view. The summary contains only UTC times, network types and latency. It excludes addresses and keys.",
     "support": "Copy support summary",
-    "dns_error": "DNS check failed. Verify the hostname and try again."
+    "dns_error": "DNS check failed. Verify the hostname and try again.",
+    "history_failed": "Unavailable",
+    "same_reading": "App difference — {{app}}. Both entries share one server sample. Wait for a new report to compare server readings."
   }
 }

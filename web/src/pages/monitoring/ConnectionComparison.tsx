@@ -52,9 +52,9 @@ function Readings({ node }: { node: Node }) {
       const sample = samples[key];
       if (!sample) return [];
       return [
-        `${t(`refresh.${key}`)} · ${new Date(sample.at).toISOString()}`,
+        `${t(`refresh.${key}`)} · ${new Date(sample.at).toISOString().slice(0, 19).replace('T', ' ') + ' UTC'}`,
         `${t('refresh.app_manual')} — ${ms(sample.app)}`,
-        `${t('refresh.panel_label')} — ${ms(sample.panel)}${sample.reported ? ' · ' + new Date(sample.reported).toISOString() : ''}`,
+        `${t('refresh.panel_label')} — ${ms(sample.panel)}${sample.reported ? ' · ' + new Date(sample.reported).toISOString().slice(11, 19) + ' UTC' : ''}`,
       ];
     })
     .join('\n');
@@ -79,7 +79,10 @@ function Readings({ node }: { node: Node }) {
                   if (valid) setSamples({ ...samples, [key]: capture(node, value) });
                 }}
               >
-                <label className="flex w-28 items-center gap-2 text-body font-medium" htmlFor={`compare-${key}`}>
+                <label
+                  className="flex w-24 items-center gap-1.5 text-label font-medium sm:w-28 sm:gap-2 sm:text-body"
+                  htmlFor={`compare-${key}`}
+                >
                   <Icon size={16} className={key === 'wifi' ? 'text-brand-ink' : 'text-violet-400'} />
                   {label}
                 </label>
@@ -88,7 +91,7 @@ function Readings({ node }: { node: Node }) {
                   inputMode="decimal"
                   id={`compare-${key}`}
                   autoComplete="off"
-                  className="min-w-20 flex-1 tabular-nums"
+                  className="min-w-16 flex-1 tabular-nums"
                   placeholder={t('common.ms')}
                   value={values[key]}
                   aria-invalid={!!values[key] && !valid}
@@ -103,11 +106,12 @@ function Readings({ node }: { node: Node }) {
                 />
                 <Button
                   type="submit"
+                  className="max-sm:px-2 max-sm:text-label"
                   disabled={!valid}
                   variant={samples[key] ? 'outline' : 'default'}
                   aria-label={t('refresh.capture_net', { label })}
                 >
-                  {samples[key] && <Check size={14} />}
+                  {samples[key] && <Check className="max-sm:hidden" size={14} />}
                   {t(samples[key] ? 'refresh.again' : 'refresh.capture')}
                 </Button>
                 {values[key] && !valid && (
@@ -165,10 +169,15 @@ function Readings({ node }: { node: Node }) {
       </section>
       <section className="space-y-3 rounded-surface border border-hairline bg-card p-4 text-body sm:p-6">
         <h2 className="text-title">{t('refresh.interpret')}</h2>
-        {wifi && cell && (
-          <p className="font-medium">
-            {t('refresh.diff', { app: difference(wifi.app, cell.app), panel: difference(wifi.panel, cell.panel) })}
-          </p>
+        {wifi?.reported && wifi.reported === cell?.reported ? (
+          <p className="font-medium">{t('refresh.same_reading', { app: difference(wifi.app, cell.app) })}</p>
+        ) : (
+          wifi &&
+          cell && (
+            <p className="font-medium">
+              {t('refresh.diff', { app: difference(wifi.app, cell.app), panel: difference(wifi.panel, cell.panel) })}
+            </p>
+          )
         )}
         <p className="text-mute">{t('refresh.method')}</p>
         <p className="text-mute">{t('refresh.privacy')}</p>

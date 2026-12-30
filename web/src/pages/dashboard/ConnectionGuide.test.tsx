@@ -43,7 +43,11 @@ it('offers the installation and local draft only to writers', () => {
 });
 
 it('does not present missing samples as downtime', () => {
-  const view = render(<ReportingStrip />);
+  const view = render(<ReportingStrip buckets="loading" />);
+  expect(screen.queryByText('No data')).toBeNull();
+  view.rerender(<ReportingStrip buckets="unavailable" />);
+  expect(screen.getByText('Unavailable')).toBeVisible();
+  view.rerender(<ReportingStrip buckets={[]} />);
   expect(screen.getByText('No data')).toBeVisible();
   view.rerender(<ReportingStrip buckets={[0, 1, 1, 47]} />);
   expect(screen.getByRole('img', { name: /3 of 48 half-hour intervals/ }).children).toHaveLength(48);

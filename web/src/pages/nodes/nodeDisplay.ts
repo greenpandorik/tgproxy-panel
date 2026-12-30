@@ -9,7 +9,7 @@ export const DASH = '—';
 export const INFINITY = '∞';
 
 export function nodeStatus(node: Node): Status {
-  return node.status;
+  return isWaiting(node) ? 'pending' : node.status;
 }
 
 /** People online at a sample, or its connections for history recorded before people were counted. */

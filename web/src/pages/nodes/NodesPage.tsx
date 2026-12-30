@@ -15,7 +15,7 @@ import { RowChevron } from '@/components/common/RowChevron';
 import { ServerOrderList } from '@/components/common/ServerOrder';
 import { DragHandle } from '@/components/common/Sortable';
 import { useSortableItem } from '@/components/common/sortableItem';
-import { useDashboardTrends } from '@/api/dashboard';
+import { reportingFor, useDashboardTrends, type ReportIntervals } from '@/api/dashboard';
 import { Input } from '@/components/ui/input';
 import { ServerStatus, ReportingStrip } from './ServerStatus';
 import { isWaiting } from './nodeDisplay';
@@ -109,7 +109,7 @@ function NodeTableRow({
   node: Node;
   writer: boolean;
   versions: Versions;
-  buckets?: number[];
+  buckets: ReportIntervals;
 }) {
   const { t } = useTranslation();
   const { setNode, style, dragging, handle } = useSortableItem(node.id, !writer);
@@ -213,7 +213,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function NodeCard({ node, writer, buckets }: { node: Node; writer: boolean; buckets?: number[] }) {
+function NodeCard({ node, writer, buckets }: { node: Node; writer: boolean; buckets: ReportIntervals }) {
   const { t } = useTranslation();
   const { setNode, style, dragging, handle } = useSortableItem(node.id, !writer);
   const { activator, attributes, listeners } = handle;
@@ -312,7 +312,7 @@ export function NodesPage() {
   const [installResult, setInstallResult] = useState<InstallResult | null>(null);
 
   const nodes = data?.items ?? [];
-  const { data: trends } = useDashboardTrends();
+  const reporting = reportingFor(useDashboardTrends());
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
   const needle = query.trim().toLowerCase();
@@ -461,7 +461,7 @@ export function NodesPage() {
               ) : narrow ? (
                 <ul className="divide-y divide-hairline">
                   {shown.map((node) => (
-                    <NodeCard key={node.id} node={node} writer={canReorder} buckets={trends?.reporting?.[node.id]} />
+                    <NodeCard key={node.id} node={node} writer={canReorder} buckets={reporting(node.id)} />
                   ))}
                 </ul>
               ) : (
@@ -490,7 +490,7 @@ export function NodesPage() {
                         key={node.id}
                         node={node}
                         writer={canReorder}
-                        buckets={trends?.reporting?.[node.id]}
+                        buckets={reporting(node.id)}
                         versions={versions}
                       />
                     ))}

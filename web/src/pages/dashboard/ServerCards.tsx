@@ -12,12 +12,13 @@ import { DC_TONE_TEXT, dcTone, nodeDcLatency } from '@/pages/nodes/dcDisplay';
 import { DASH } from '@/pages/nodes/nodeDisplay';
 import { ReportingStrip, ServerStatus } from '@/pages/nodes/ServerStatus';
 
-import type { DashboardTrends, Node } from '@/api/types';
+import type { ReportIntervals } from '@/api/dashboard';
+import type { Node } from '@/api/types';
 
 const row =
   'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 sm:px-6 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_0.68fr_1fr_minmax(100px,1.3fr)_16px]';
 
-function ServerRow({ node, writer, buckets }: { node: Node; writer: boolean; buckets?: number[] }) {
+function ServerRow({ node, writer, buckets }: { node: Node; writer: boolean; buckets: ReportIntervals }) {
   const { t, i18n } = useTranslation();
   const { setNode, style, dragging, handle } = useSortableItem(node.id, !writer);
   const { activator, attributes, listeners } = handle;
@@ -77,7 +78,7 @@ export function ServerCards({
 }: {
   nodes: Node[];
   writer: boolean;
-  reporting?: DashboardTrends['reporting'];
+  reporting: (nodeId: string) => ReportIntervals;
 }) {
   const { t } = useTranslation();
   return (
@@ -91,7 +92,7 @@ export function ServerCards({
       </div>
       <ul className="divide-y divide-hairline">
         {nodes.map((node) => (
-          <ServerRow key={node.id} node={node} writer={writer && nodes.length > 1} buckets={reporting?.[node.id]} />
+          <ServerRow key={node.id} node={node} writer={writer && nodes.length > 1} buckets={reporting(node.id)} />
         ))}
       </ul>
     </ServerOrderList>

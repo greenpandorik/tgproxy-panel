@@ -43,10 +43,11 @@ func (s *Server) handlePublicStatus(w http.ResponseWriter, r *http.Request) {
 		var total, online, pending int
 		for _, c := range rows {
 			total += int(c.N)
+			pending += int(c.AwaitingFirst)
 			if string(c.Status) == "online" {
 				online = int(c.N)
 			} else if string(c.Status) == "pending" {
-				pending = int(c.N)
+				pending += int(c.N)
 			}
 		}
 		commit := s.cfg.TProxyCommit

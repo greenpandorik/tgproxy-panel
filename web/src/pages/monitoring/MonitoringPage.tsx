@@ -216,7 +216,7 @@ function MonitoringView() {
     <>
       <PageHeader
         title={t('monitoring.title')}
-        description={t('workspace.monitoring_hint')}
+        description={view === 'compare' ? undefined : t('workspace.monitoring_hint')}
         actions={
           <>
             <HelpButton topic="monitoring" />

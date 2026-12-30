@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useAlerts } from '@/api/dashboard';
 import { useNodeSeries } from '@/api/monitoring';
+import { isWaiting } from './nodeDisplay';
 import { useNodeHealth, useRunNodeCheck } from '@/api/nodes';
 import { useNodeDiagnostics, useNodeWebCarriers, useRunWebDiagnostics } from '@/api/web';
 import { useAuth } from '@/auth/AuthProvider';
@@ -142,6 +143,7 @@ export function NodeOverviewTab({ node, focus }: { node: Node; focus?: 'checks' 
 
   const tally = checkTally(diagnostics.data?.items?.[0], node.last_check, freshProbeChecks(probes.data));
   const verdict = nodeVerdict(node, alertsQuery.data?.items ?? [], tally, t, i18n);
+  if (isWaiting(node) && !focus) return <NodeVerdict verdict={verdict} canInstall={isWriter} />;
   const dcs = dcState(health);
   const services = health ? serviceReadings(node, health, t('nodes.detail_agent')) : [];
   const proxyName = telemt ? 'telemt' : 'relay';
