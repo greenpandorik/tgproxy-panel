@@ -32,8 +32,13 @@ export const nodeKeys = {
 
 const REFRESH_MS = 10_000;
 
-export const useNodes = () =>
-  useQuery({ queryKey: nodeKeys.all, queryFn: () => api.get<Paginated<Node>>('/api/v1/nodes'), refetchInterval: REFRESH_MS });
+export const useNodes = (enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: nodeKeys.all,
+    queryFn: () => api.get<Paginated<Node>>('/api/v1/nodes'),
+    refetchInterval: REFRESH_MS,
+  });
 
 export const useNode = (id: string) =>
   useQuery({

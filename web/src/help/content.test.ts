@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import en from '@/i18n/en.json';
-import ru from '@/i18n/ru.json';
+import en from '@/i18n/help-en.json';
+import ru from '@/i18n/help-ru.json';
 
 import { HELP_TOPIC_IDS, HELP_TOPICS, docsUrl, isHelpTopic } from './content';
 import { HELP_ROUTES, topicForPath } from './routes';

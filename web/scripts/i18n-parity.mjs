@@ -6,7 +6,13 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const load = (name) => JSON.parse(readFileSync(join(here, '..', 'src', 'i18n', name), 'utf8'));
+const read = (name) => JSON.parse(readFileSync(join(here, '..', 'src', 'i18n', name), 'utf8'));
+
+function load(name) {
+  const ui = read(name);
+  ui.help.topics = read(`help-${name}`).help.topics;
+  return ui;
+}
 
 function leafKeys(obj, prefix = '') {
   const out = new Set();
@@ -24,7 +30,9 @@ function leafKeys(obj, prefix = '') {
 const PLURAL = /_(zero|one|two|few|many|other)$/;
 
 function comparable(keys) {
-  return new Set([...keys].map((k) => (PLURAL.test(k) && keys.has(k.replace(PLURAL, '_other')) ? k.replace(PLURAL, '_{plural}') : k)));
+  return new Set(
+    [...keys].map((k) => (PLURAL.test(k) && keys.has(k.replace(PLURAL, '_other')) ? k.replace(PLURAL, '_{plural}') : k)),
+  );
 }
 
 const ru = comparable(leafKeys(load('ru.json')));

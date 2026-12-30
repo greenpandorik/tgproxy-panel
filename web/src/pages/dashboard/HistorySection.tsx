@@ -68,6 +68,14 @@ function buildChartData(
 
 /** The collapsed 24-hour people chart and the last operations, under the cards. */
 export function HistorySection({ nodes, jobs }: { nodes: Node[]; jobs: ApplyJob[] }) {
+  const { t } = useTranslation();
+  return (
+    <AdvancedSettings unmountClosed label={t('workspace.history_details')}>
+      <HistoryContent nodes={nodes} jobs={jobs} />
+    </AdvancedSettings>
+  );
+}
+function HistoryContent({ nodes, jobs }: { nodes: Node[]; jobs: ApplyJob[] }) {
   const { t, i18n } = useTranslation();
   const { branding } = useBrandingIdentity();
   const nodeIds = useMemo(() => nodes.map((n) => n.id), [nodes]);
@@ -97,7 +105,7 @@ export function HistorySection({ nodes, jobs }: { nodes: Node[]; jobs: ApplyJob[
   }, [chart.data, i18n.language]);
 
   return (
-    <AdvancedSettings label={t('workspace.history_details')}>
+    <>
       <div className={ENTER_CLASS} style={enterDelay(2)}>
         <Panel className="flex flex-col">
           <PanelHeader
@@ -134,6 +142,6 @@ export function HistorySection({ nodes, jobs }: { nodes: Node[]; jobs: ApplyJob[
           <RecentJobsSection jobs={jobs} />
         </Panel>
       </div>
-    </AdvancedSettings>
+    </>
   );
 }

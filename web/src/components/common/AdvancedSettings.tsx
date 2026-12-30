@@ -12,12 +12,20 @@ interface AdvancedSettingsProps {
   label?: string;
   /** Open on mount. Nothing is remembered between pages or visits. */
   defaultOpen?: boolean;
+  unmountClosed?: boolean;
   className?: string;
   contentClassName?: string;
 }
 
 /** The panel's one control for hiding technical options from everyday work. */
-export function AdvancedSettings({ children, label, defaultOpen = false, className, contentClassName }: AdvancedSettingsProps) {
+export function AdvancedSettings({
+  children,
+  label,
+  defaultOpen = false,
+  unmountClosed = false,
+  className,
+  contentClassName,
+}: AdvancedSettingsProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(defaultOpen);
   const contentId = useId();
@@ -41,7 +49,7 @@ export function AdvancedSettings({ children, label, defaultOpen = false, classNa
         />
       </button>
       <div id={contentId} hidden={!open} className={cn('flex flex-col gap-4', contentClassName)}>
-        {children}
+        {(!unmountClosed || open) && children}
       </div>
     </div>
   );

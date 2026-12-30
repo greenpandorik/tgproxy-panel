@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, Plus, RefreshCw } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Plus, RefreshCw, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -15,7 +15,10 @@ import { RowChevron } from '@/components/common/RowChevron';
 import { ServerOrderList } from '@/components/common/ServerOrder';
 import { DragHandle } from '@/components/common/Sortable';
 import { useSortableItem } from '@/components/common/sortableItem';
-import { StatusBadge } from '@/components/common/StatusBadge';
+import { useDashboardTrends } from '@/api/dashboard';
+import { Input } from '@/components/ui/input';
+import { ServerStatus, ReportingStrip } from './ServerStatus';
+import { isWaiting } from './nodeDisplay';
 import { Button } from '@/components/ui/button';
 import { ENTER_CLASS } from '@/components/ui/motion';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -85,10 +88,9 @@ function NameCell({ node }: { node: Node }) {
         to={`/nodes/${node.id}`}
         className="flex w-fit max-w-full items-center gap-2 font-medium text-foreground outline-none"
       >
-        <StatusBadge status={nodeStatus(node)} hideLabel />
         <span className="truncate">{node.name}</span>
       </Link>
-      <span className="mono block truncate pl-[15px] text-mono text-mute">{node.hostname}</span>
+      <span className="mono block truncate text-mono text-mute">{node.hostname}</span>
     </>
   );
 }
@@ -98,12 +100,22 @@ interface Versions {
   panelVersion?: string;
 }
 
-function NodeTableRow({ node, writer, versions }: { node: Node; writer: boolean; versions: Versions }) {
+function NodeTableRow({
+  node,
+  writer,
+  versions,
+  buckets,
+}: {
+  node: Node;
+  writer: boolean;
+  versions: Versions;
+  buckets?: number[];
+}) {
   const { t } = useTranslation();
   const { setNode, style, dragging, handle } = useSortableItem(node.id, !writer);
   const { activator, attributes, listeners } = handle;
   const heartbeat = useHeartbeat(node);
-  const load = nodeLoad(node);
+  const load = isWaiting(node) ? undefined : nodeLoad(node);
   const open = useOpenNode(node);
 
   return (
@@ -122,22 +134,30 @@ function NodeTableRow({ node, writer, versions }: { node: Node; writer: boolean;
         <NameCell node={node} />
       </TableCell>
       <TableCell>
-        <NodePeople node={node} />
+        <ServerStatus node={node} />
       </TableCell>
+      <TableCell>{isWaiting(node) || heartbeat.offline ? DASH : <NodePeople node={node} />}</TableCell>
       <TableCell>
         <LoadBar percent={load?.cpu} />
       </TableCell>
       <TableCell>
         <LoadBar percent={load?.mem} />
       </TableCell>
-      <TableCell>
-        <NodeVersions node={node} {...versions} />
+      <TableCell>{isWaiting(node) ? DASH : <NodeVersions node={node} {...versions} />}</TableCell>
+      <TableCell className="min-w-32">
+        <ReportingStrip buckets={buckets} />
       </TableCell>
       <TableCell className={cn('mono text-right text-mono', heartbeat.offline ? 'text-err' : 'text-mute')}>
         {heartbeat.text}
       </TableCell>
       <TableCell className="w-0 text-right">
-        <RowChevron />
+        <Link
+          aria-label={t('refresh.open_check', { name: node.name })}
+          className="inline-flex min-h-9 min-w-8 items-center justify-center rounded-control hover:bg-elevated"
+          to={`/nodes/${node.id}`}
+        >
+          <RowChevron />
+        </Link>
       </TableCell>
     </TableRow>
   );
@@ -193,12 +213,12 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function NodeCard({ node, writer, versions }: { node: Node; writer: boolean; versions: Versions }) {
+function NodeCard({ node, writer, buckets }: { node: Node; writer: boolean; buckets?: number[] }) {
   const { t } = useTranslation();
   const { setNode, style, dragging, handle } = useSortableItem(node.id, !writer);
   const { activator, attributes, listeners } = handle;
   const heartbeat = useHeartbeat(node);
-  const load = nodeLoad(node);
+  const load = isWaiting(node) ? undefined : nodeLoad(node);
   const open = useOpenNode(node);
 
   return (
@@ -224,27 +244,35 @@ function NodeCard({ node, writer, versions }: { node: Node; writer: boolean; ver
         <div className="min-w-0 flex-1">
           <NameCell node={node} />
         </div>
+        <ServerStatus node={node} />
         <RowChevron className="mt-1" />
       </div>
-      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5">
-        <Field label={t('common.people_online')}>
-          <NodePeople node={node} />
-        </Field>
-        <Field label={t('nodes.column_heartbeat')}>
-          <span className={cn('mono', heartbeat.offline ? 'text-err' : 'text-mute')}>{heartbeat.text}</span>
-        </Field>
-        <Field label={t('nodes.load_cpu')}>
-          <LoadText percent={load?.cpu} />
-        </Field>
-        <Field label={t('nodes.load_ram')}>
-          <LoadText percent={load?.mem} />
-        </Field>
-        <div className="col-span-2">
-          <Field label={t('nodes.column_versions')}>
-            <NodeVersions node={node} {...versions} />
+      {!isWaiting(node) && (
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+          <Field label={t('common.people_online')}>
+            <NodePeople node={node} />
           </Field>
-        </div>
-      </dl>
+          <Field label={t('nodes.column_heartbeat')}>
+            <span className={cn('mono', heartbeat.offline ? 'text-err' : 'text-mute')}>{heartbeat.text}</span>
+          </Field>
+          {load && (
+            <>
+              <Field label={t('nodes.load_cpu')}>
+                <LoadText percent={load?.cpu} />
+              </Field>
+              <Field label={t('nodes.load_ram')}>
+                <LoadText percent={load?.mem} />
+              </Field>
+            </>
+          )}
+          <div className="col-span-2 flex items-center justify-between gap-3">
+            <dt className="shrink-0 text-label text-mute">{t('refresh.history')}</dt>
+            <dd className="flex flex-1 justify-end">
+              <ReportingStrip buckets={buckets} />
+            </dd>
+          </div>
+        </dl>
+      )}
     </li>
   );
 }
@@ -284,8 +312,23 @@ export function NodesPage() {
   const [installResult, setInstallResult] = useState<InstallResult | null>(null);
 
   const nodes = data?.items ?? [];
-  const shown = sortNodes(nodes, sort, i18n.language);
-  const canReorder = isWriter && !sort;
+  const { data: trends } = useDashboardTrends();
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('all');
+  const needle = query.trim().toLowerCase();
+  const searched = nodes.filter((node) => [node.name, node.hostname].some((value) => value.toLowerCase().includes(needle)));
+  const matches = (node: Node, value: string) => value === 'all' || value === (isWaiting(node) ? 'pending' : node.status);
+  const shown = sortNodes(
+    searched.filter((node) => matches(node, status)),
+    sort,
+    i18n.language,
+  );
+  const canReorder = isWriter && !sort && !needle && status === 'all';
+  const filters = ['all', 'online', 'degraded', 'offline', 'pending'].map((value) => ({
+    value,
+    label: t(value === 'all' ? 'refresh.all' : value === 'pending' ? 'refresh.awaiting_short' : `common.${value}`),
+    count: searched.filter((n) => matches(n, value)).length,
+  }));
   const versions: Versions = { pinnedTelemt: rollouts.data?.version, panelVersion: updateStatus.data?.current };
   const telemt = nodes.some((n) => n.engine === 'telemt');
   const latest = rollouts.data?.items[0];
@@ -296,25 +339,32 @@ export function NodesPage() {
   };
 
   const addButton = isWriter && (
-    <Button className="server-add" type="button" onClick={() => setCreateOpen(true)}>
+    <Button className="server-add" aria-label={t('nodes.add')} type="button" onClick={() => setCreateOpen(true)}>
       <Plus />
-      {t('nodes.add')}
+      <span className="sm:hidden">{t('refresh.add')}</span>
+      <span className="hidden sm:inline">{t('nodes.add')}</span>
     </Button>
   );
 
   return (
     <>
-      <div className="space-y-6">
+      <div className="space-y-5">
         <PageHeader
           title={t('nodes.title')}
-          description={t('workspace.fleet_hint')}
+          count={data?.items?.length}
           actions={
             <>
               <HelpButton topic="nodes.list" />
               {isWriter && telemt && (
-                <Button type="button" variant="outline" onClick={() => setUpdateOpen(true)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-label={t('nodes.fleet_open')}
+                  className="max-sm:w-10 max-sm:px-0"
+                  onClick={() => setUpdateOpen(true)}
+                >
                   <RefreshCw />
-                  {t('nodes.fleet_open')}
+                  <span className="hidden sm:inline">{t('nodes.fleet_open')}</span>
                 </Button>
               )}
               {nodes.length > 0 && addButton}
@@ -331,6 +381,31 @@ export function NodesPage() {
           <NoServers onAdd={() => setCreateOpen(true)} />
         ) : (
           <ServerOrderList servers={nodes}>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="relative min-w-44 flex-1">
+                <Search size={16} aria-hidden className="absolute top-1/2 left-3 -translate-y-1/2 text-mute" />
+                <Input
+                  type="search"
+                  value={query}
+                  className="pl-9"
+                  onChange={(event) => setQuery(event.target.value)}
+                  aria-label={t('refresh.server_search')}
+                  placeholder={t('refresh.server_search')}
+                />
+              </label>
+              <Select value={status} onValueChange={(v) => setStatus(v || 'all')}>
+                <SelectTrigger aria-label={t('refresh.status')} className="min-w-36">
+                  <SelectValue>{(v: string) => filters.find((f) => f.value === v)?.label}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {filters.map((f) => (
+                    <SelectItem key={f.value} value={f.value}>
+                      {f.label} · {f.count}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             {narrow && nodes.length > 1 && (
               <div className="-mt-2 flex items-center gap-3">
                 <span className="text-label text-mute">{t('nodes.sort_label')}</span>
@@ -362,16 +437,31 @@ export function NodesPage() {
                 </Button>
               </p>
             ) : (
-              isWriter &&
+              canReorder &&
               nodes.length > 1 && (
-                <p className="-mt-3 text-label text-mute">{t(narrow ? 'nodes.reorder_hint_cards' : 'nodes.reorder_hint_rows')}</p>
+                <p className="-mt-2 hidden text-label text-mute md:block">
+                  {t(narrow ? 'nodes.reorder_hint_cards' : 'nodes.reorder_hint_rows')}
+                </p>
               )
             )}
             <Panel className={ENTER_CLASS}>
-              {narrow ? (
+              {!shown.length ? (
+                <div className="flex flex-wrap items-center justify-center gap-2 p-6 text-body text-mute">
+                  {t('refresh.no_results')}
+                  <Button
+                    variant="link"
+                    onClick={() => {
+                      setStatus('all');
+                      setQuery('');
+                    }}
+                  >
+                    {t('refresh.reset')}
+                  </Button>
+                </div>
+              ) : narrow ? (
                 <ul className="divide-y divide-hairline">
                   {shown.map((node) => (
-                    <NodeCard key={node.id} node={node} writer={canReorder} versions={versions} />
+                    <NodeCard key={node.id} node={node} writer={canReorder} buckets={trends?.reporting?.[node.id]} />
                   ))}
                 </ul>
               ) : (
@@ -384,22 +474,31 @@ export function NodesPage() {
                         </TableHead>
                       )}
                       <SortHead column="name" sort={sort} onSort={setSort} />
+                      <TableHead>{t('refresh.status')}</TableHead>
                       <SortHead column="people" sort={sort} onSort={setSort} />
                       <SortHead column="cpu" sort={sort} onSort={setSort} />
                       <SortHead column="ram" sort={sort} onSort={setSort} />
                       <SortHead column="versions" sort={sort} onSort={setSort} />
+                      <TableHead>{t('refresh.history')}</TableHead>
                       <SortHead column="seen" sort={sort} onSort={setSort} className="text-right" />
                       <TableHead className="w-0" />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {shown.map((node) => (
-                      <NodeTableRow key={node.id} node={node} writer={canReorder} versions={versions} />
+                      <NodeTableRow
+                        key={node.id}
+                        node={node}
+                        writer={canReorder}
+                        buckets={trends?.reporting?.[node.id]}
+                        versions={versions}
+                      />
                     ))}
                   </TableBody>
                 </Table>
               )}
             </Panel>
+            {shown.length > 0 && <p className="-mt-2 text-label text-mute">{t('refresh.coverage_help')}</p>}
           </ServerOrderList>
         )}
       </div>

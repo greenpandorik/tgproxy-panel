@@ -3,6 +3,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { api } from '@/lib/api';
 import { sessionGuard } from '@/lib/session';
 
+import type { MonitoringRange } from './monitoring';
 import type { Alert, DashboardSummary, DashboardTrends, SeriesPoint } from './types';
 import type { UseQueryResult } from '@tanstack/react-query';
 
@@ -50,11 +51,13 @@ export const useAlerts = () =>
     refetchInterval: 15_000,
   });
 
-/** People online over the last day and the traffic moved in it, for the overview's tiles. */
-export const useDashboardTrends = () =>
+/** The people series changes with the range. The daily totals and coverage do not. */
+export const useDashboardTrends = (range: MonitoringRange = '24h') =>
   useQuery({
-    queryKey: dashboardKeys.trends,
-    queryFn: () => api.get<DashboardTrends>('/api/v1/dashboard/trends'),
+    queryKey: [...dashboardKeys.trends, range],
+    queryFn: () =>
+      api.get<DashboardTrends>(range === '24h' ? '/api/v1/dashboard/trends' : `/api/v1/dashboard/trends?range=${range}`),
+    placeholderData: (previous) => (previous ? { ...previous, people: [] } : undefined),
     refetchInterval: 120_000,
   });
 

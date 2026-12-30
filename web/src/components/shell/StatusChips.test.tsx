@@ -132,6 +132,12 @@ describe('StatusChips', () => {
     expect(screen.getByTestId('nodes-chip')).toHaveAttribute('data-tone', tone);
   });
 
+  it('keeps waiting for a first report distinct from losing a server', () => {
+    mockHooks({}, { nodes_total: 1, nodes_online: 0, nodes_pending: 1 });
+    renderChips();
+    expect(screen.getByTestId('nodes-chip')).toHaveAttribute('data-tone', 'warn');
+  });
+
   it('renders nothing for the version chip until the update status has loaded', () => {
     mockHooks(undefined, {});
     renderChips();

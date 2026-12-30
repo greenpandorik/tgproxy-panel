@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 
 interface PageHeaderProps {
   title: string;
+  count?: number;
   /** Description below the title: scope, guidance or freshness. */
   description?: ReactNode;
   actions?: ReactNode;
@@ -19,6 +20,7 @@ function Breadcrumbs({ title }: { title: string }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const section = navItemForPath(pathname);
+  if (!section || section.to === pathname) return null;
   const group = section && navGroupOf(section);
   const crumbs: { label: string; to?: string }[] = [{ label: t('shell.breadcrumb_root'), to: '/' }];
   if (section && section.to !== '/') {
@@ -63,25 +65,28 @@ function splitHelp(actions: ReactNode): { help: ReactNode[]; rest: ReactNode[] }
   return { help, rest };
 }
 
-export function PageHeader({ title, description, actions }: PageHeaderProps) {
+export function PageHeader({ title, count, description, actions }: PageHeaderProps) {
   const { help, rest } = splitHelp(actions);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 sm:flex sm:gap-2">
-      <div className="flex min-w-0 flex-col gap-1.5 sm:flex-1">
-        <h1 className="text-display wrap-break-word text-foreground">{title}</h1>
+    <div className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
+      <div className="mr-auto flex min-w-0 flex-col gap-1.5 sm:flex-1">
+        <h1 className="text-display wrap-break-word text-foreground max-sm:text-[23px] max-sm:leading-9">
+          {title}
+          {count != null && <span className="ml-2.5 align-middle text-title font-medium text-mute tabular-nums">{count}</span>}
+        </h1>
         <Breadcrumbs title={title} />
         {description && <p className="mt-1 max-w-[72ch] text-body text-mute">{description}</p>}
       </div>
       {rest.length > 0 && (
-        <div className="col-span-2 flex flex-wrap items-center gap-2 sm:shrink-0 sm:pt-1 [&>[data-help-button]]:order-last">
+        <div className="order-last flex flex-wrap items-center gap-2 sm:order-none sm:pt-1 [&>[data-help-button]]:order-last">
           {rest.map((node, i) => (
             <Fragment key={i}>{node}</Fragment>
           ))}
         </div>
       )}
       {help.length > 0 && (
-        <div className="col-start-2 row-start-1 flex items-center gap-2 max-sm:-mt-1 sm:shrink-0 sm:pt-1">
+        <div className="flex shrink-0 items-center gap-2 sm:pt-1">
           {help.map((node, i) => (
             <Fragment key={i}>{node}</Fragment>
           ))}

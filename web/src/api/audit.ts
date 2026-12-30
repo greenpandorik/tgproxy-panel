@@ -13,6 +13,7 @@ function filtersToQuery(filters: AuditFilters): string {
   if (filters.page) q.set('page', String(filters.page));
   if (filters.per_page) q.set('per_page', String(filters.per_page));
   if (filters.action) q.set('action', filters.action);
+  if (filters.result) q.set('result', filters.result);
   if (filters.user) q.set('user', filters.user);
   if (filters.from) q.set('from', filters.from);
   if (filters.to) q.set('to', filters.to);

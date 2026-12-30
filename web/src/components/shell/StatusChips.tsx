@@ -15,9 +15,9 @@ const CHIP =
 
 type NodesTone = 'ok' | 'warn' | 'err' | 'dim';
 
-function nodesTone(online: number, total: number): NodesTone {
+function nodesTone(online: number, total: number, pending = 0): NodesTone {
   if (total === 0) return 'dim';
-  if (online === 0) return 'err';
+  if (online === 0 && pending === 0) return 'err';
   if (online < total) return 'warn';
   return 'ok';
 }
@@ -117,7 +117,7 @@ function NodesChip() {
   const { data } = usePublicStatus({ refetchInterval: 30_000 });
   if (!data) return null;
 
-  const tone = nodesTone(data.nodes_online, data.nodes_total);
+  const tone = nodesTone(data.nodes_online, data.nodes_total, data.nodes_pending);
   return (
     <WithTooltip label={t('shell.nodes_tooltip')}>
       <Link
@@ -135,11 +135,15 @@ function NodesChip() {
 }
 
 /** Desktop topbar row. `StatusMenuRows` carries the same facts into the user menu on narrow screens. */
-export function StatusChips({ className }: { className?: string }) {
+export function StatusChips({ className, compact }: { className?: string; compact?: boolean }) {
   return (
     <div className={cn('items-center gap-2', className)}>
-      <VersionChip />
-      <GitHubChip />
+      {!compact && (
+        <>
+          <VersionChip />
+          <GitHubChip />
+        </>
+      )}
       <NodesChip />
     </div>
   );
@@ -161,7 +165,7 @@ export function StatusMenuRows() {
 
   const hasUpdate = !!update && update.enabled && update.update_available && update.latest_url !== '';
   const stars = update ? formatStars(update.stars) : '';
-  const tone = status ? nodesTone(status.nodes_online, status.nodes_total) : 'dim';
+  const tone = status ? nodesTone(status.nodes_online, status.nodes_total, status.nodes_pending) : 'dim';
 
   return (
     <div>

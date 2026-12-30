@@ -23,7 +23,8 @@ function renderMetrics(props: Partial<DashboardMetricsProps> = {}) {
           keysTotal={9}
           people={41}
           people15m={52}
-          peopleSeries={[3, 5, 8]}
+          range="24h"
+          onRange={() => {}}
           connections={180}
           traffic={1_500_000}
           trafficBefore={undefined}
@@ -56,6 +57,18 @@ describe('DashboardMetrics', () => {
 
     renderMetrics({ nodesDown: ['Helsinki', 'Tokyo', 'Oslo'], nodesOnline: 0 });
     expect(screen.getByText('Helsinki and 2 more are not responding')).toBeInTheDocument();
+  });
+
+  it('never signals success for 0/1, unknown or empty fleets', () => {
+    for (const [nodesOnline, nodesTotal] of [
+      [0, 1],
+      [undefined, 1],
+      [0, 0],
+    ]) {
+      const view = renderMetrics({ nodesOnline, nodesTotal, nodesDown: [] });
+      expect(screen.queryByText('every server reporting')).toBeNull();
+      view.unmount();
+    }
   });
 
   it('says all servers answer when none is down', () => {

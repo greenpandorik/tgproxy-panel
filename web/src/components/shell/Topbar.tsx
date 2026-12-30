@@ -1,8 +1,10 @@
-import { LogOut, Menu, Moon, Search, ShieldCheck, SlidersHorizontal, Sun } from 'lucide-react';
+import { Languages, LogOut, Moon, Search, ShieldCheck, SlidersHorizontal, Sun } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { DEFAULT_PANEL_NAME } from '@/components/brand/brand';
+import { Logo } from '@/components/brand/Logo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,8 +31,7 @@ const ROLE_KEY: Record<string, string> = {
 };
 
 /** One square in the header's control row. The chips next to it carry the same height and radius. */
-const SQUARE =
-  'size-10 rounded-surface border border-hairline-strong bg-surface text-mute hover:text-foreground pointer-coarse:size-11';
+const SQUARE = 'size-11 rounded-control text-mute hover:text-foreground pointer-coarse:size-11';
 
 function HeaderButton({
   label,
@@ -65,45 +66,37 @@ function HeaderButton({
 }
 
 interface TopbarProps {
-  onOpenMenu: () => void;
   onOpenCommand: () => void;
 }
 
-export function Topbar({ onOpenMenu, onOpenCommand }: TopbarProps) {
+export function Topbar({ onOpenCommand }: TopbarProps) {
   const { t, i18n } = useTranslation();
-  const { theme, toggleTheme } = useTheme();
+  const { theme, toggleTheme, branding } = useTheme();
   const { user, logout } = useAuth();
+  const logo = (theme === 'dark' && branding?.logo_dark_url) || branding?.logo_url;
   const navigate = useNavigate();
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   const lang = (i18n.language?.startsWith('en') ? 'en' : 'ru') as Lang;
 
   return (
-    <header className="flex min-h-16 shrink-0 items-center gap-2 px-3 sm:px-6">
-      <Button
+    <header className="flex min-h-14 shrink-0 items-center gap-1 border-b border-hairline px-3 sm:gap-2 sm:px-6 lg:min-h-[68px] xl:px-9">
+      <div className="flex min-w-0 flex-1 items-center gap-2 pl-1 lg:hidden">
+        {logo ? <img src={logo} className="size-6 shrink-0 object-contain" alt="" /> : <Logo size={24} />}
+        <span className="truncate text-base font-semibold tracking-tight">{branding?.panel_name || DEFAULT_PANEL_NAME}</span>
+      </div>
+      <button
         type="button"
-        variant="ghost"
-        size="icon-sm"
-        className={cn(SQUARE, 'lg:hidden')}
-        onClick={onOpenMenu}
-        aria-label={t('shell.open_menu')}
+        className="flex size-11 shrink-0 items-center justify-center gap-2.5 rounded-control text-body text-mute hover:text-foreground lg:mr-auto lg:w-auto"
+        aria-label={`${t('shell.command_placeholder')} (${isMac ? '⌘K' : 'Ctrl K'})`}
+        onClick={onOpenCommand}
       >
-        <Menu />
-      </Button>
-
-      <div className="min-w-0 flex-1" />
-
-      {/* The palette is the only search in the product, so this opens it rather than taking text. */}
-      <HeaderButton label={`${t('shell.command_placeholder')} (${isMac ? '⌘K' : 'Ctrl K'})`} onClick={onOpenCommand}>
-        <Search />
-      </HeaderButton>
-
-      {/* Below lg the row would not fit; the same facts are rows in the menu. */}
-      <StatusChips className="hidden lg:flex" />
-
-      <HeaderButton label={t('common.language')} onClick={() => setLang(lang === 'en' ? 'ru' : 'en')} className="mono text-micro">
-        {lang.toUpperCase()}
-      </HeaderButton>
-
+        <Search className="size-[18px]" />
+        <span className="hidden lg:block">{t('refresh.search')}</span>
+        <kbd className="hidden rounded border border-hairline-strong bg-surface px-1.5 py-0.5 text-micro lg:inline">
+          {isMac ? '⌘ K' : 'Ctrl K'}
+        </kbd>
+      </button>
+      <StatusChips compact className="hidden lg:flex" />
       <HeaderButton label={t('common.theme')} onClick={toggleTheme}>
         {theme === 'dark' ? <Sun /> : <Moon />}
       </HeaderButton>
@@ -111,15 +104,10 @@ export function Topbar({ onOpenMenu, onOpenCommand }: TopbarProps) {
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-10 gap-2 rounded-surface border border-hairline-strong bg-surface px-2 pr-3 pointer-coarse:h-11"
-            />
+            <Button type="button" variant="ghost" size="sm" className="h-11 min-w-11 gap-2 rounded-control px-1.5 sm:px-2" />
           }
         >
-          <span className="flex size-5 items-center justify-center rounded-pill border border-hairline-strong text-micro font-medium text-foreground">
+          <span className="flex size-8 items-center justify-center rounded-pill bg-primary/15 text-label text-brand-ink font-medium">
             {(user?.username ?? '?').charAt(0).toUpperCase()}
           </span>
           <span className="hidden max-w-28 truncate sm:inline" title={user?.username}>
@@ -127,7 +115,7 @@ export function Topbar({ onOpenMenu, onOpenCommand }: TopbarProps) {
           </span>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          <div className="lg:hidden">
+          <div>
             <StatusMenuRows />
             <DropdownMenuSeparator />
           </div>
@@ -140,6 +128,10 @@ export function Topbar({ onOpenMenu, onOpenCommand }: TopbarProps) {
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => setLang(lang === 'en' ? 'ru' : 'en')}>
+            <Languages />
+            {t('common.language')} · {lang === 'en' ? 'Русский' : 'English'}
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => navigate('/settings?section=security')}>
             <ShieldCheck />
             {t('workspace.settings_security')}

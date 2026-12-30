@@ -52,7 +52,7 @@ function InboxBody({
 }
 
 /** What is wrong right now, each with the action that fixes it. A read problem leaves until a new one comes. */
-export function AttentionInbox({ className }: { className?: string }) {
+export function AttentionInbox({ className, hideEmpty }: { className?: string; hideEmpty?: boolean }) {
   const { t, i18n } = useTranslation();
   const { isWriter } = useAuth();
   const alertsQuery = useAlerts();
@@ -91,6 +91,7 @@ export function AttentionInbox({ className }: { className?: string }) {
       return next;
     });
 
+  if (hideEmpty && !alertsQuery.isError && !alerts.length) return null;
   const allSelected = alerts.length > 0 && selected.length === alerts.length;
 
   return (

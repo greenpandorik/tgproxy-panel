@@ -11,6 +11,9 @@ import { ThemeProvider } from '@/theme/ThemeProvider';
 
 import { CommandPalette } from './CommandPalette';
 
+const role = vi.hoisted(() => ({ isWriter: true }));
+vi.mock('@/auth/AuthProvider', () => ({ useAuth: () => role }));
+
 function node(over: Record<string, unknown>) {
   return {
     id: 'n-ams',
@@ -56,7 +59,7 @@ function LocationProbe() {
   return <div data-testid="location">{pathname + search}</div>;
 }
 
-function renderPalette() {
+function renderPalette(open = true) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const onOpenChange = vi.fn();
   const view = render(
@@ -64,7 +67,7 @@ function renderPalette() {
       <MemoryRouter initialEntries={['/']}>
         <ThemeProvider>
           <LocationProbe />
-          <CommandPalette open onOpenChange={onOpenChange} />
+          <CommandPalette open={open} onOpenChange={onOpenChange} />
         </ThemeProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -76,6 +79,7 @@ describe('CommandPalette', () => {
   let fetchMock: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    role.isWriter = true;
     setLang('ru');
     fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
@@ -88,6 +92,30 @@ describe('CommandPalette', () => {
   });
 
   const applyCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).includes('/apply')).length;
+
+  it('keeps queries idle while closed', async () => {
+    renderPalette(false);
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    expect(fetchMock.mock.calls.some(([url]) => /api\/v1\/(keys|nodes)/.test(String(url)))).toBe(false);
+  });
+
+  it('never offers writer commands to a viewer', async () => {
+    role.isWriter = false;
+    renderPalette();
+    expect(await screen.findByText('Amsterdam')).toBeInTheDocument();
+    expect(screen.queryByText('Новый пользователь')).not.toBeInTheDocument();
+    expect(screen.queryByText('Применить всё')).not.toBeInTheDocument();
+  });
+
+  it('selects a newly pasted section on immediate Enter and requests only six results', async () => {
+    const user = userEvent.setup();
+    renderPalette();
+    await user.click(await screen.findByPlaceholderText('Поиск, команды…'));
+    await user.paste('Журнал действий');
+    await user.keyboard('{Enter}');
+    expect(screen.getByTestId('location')).toHaveTextContent('/audit');
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('keys?per_page=6'))).toBe(true);
+  });
 
   it('renders the section, node and action groups', async () => {
     renderPalette();

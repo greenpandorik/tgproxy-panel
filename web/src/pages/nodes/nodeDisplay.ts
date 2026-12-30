@@ -89,3 +89,8 @@ export function telemtUpdateTarget(
   if (pinned && current) return sameTelemtVersion(current, pinned) ? '' : pinned;
   return node.telemt_update_available ?? '';
 }
+
+// Registration sets the server offline until its first heartbeat arrives.
+export function isWaiting(node: Pick<Node, 'status' | 'last_seen_at'>): boolean {
+  return node.status === 'pending' || (node.status === 'offline' && !node.last_seen_at);
+}
