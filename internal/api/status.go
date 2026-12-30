@@ -15,12 +15,13 @@ const publicStatusTTL = 10 * time.Second
 // relayCommitShort is how many characters of the pinned MTProxy commit the public status shows.
 const relayCommitShort = 7
 
-// publicStatus is the whole anonymous view of the deployment.
+// publicStatus is the session-protected overview of the deployment.
 type publicStatus struct {
-	Version     string `json:"version"`
-	NodesTotal  int    `json:"nodes_total"`
-	NodesOnline int    `json:"nodes_online"`
-	RelayCommit string `json:"relay_commit"`
+	Version      string `json:"version"`
+	NodesTotal   int    `json:"nodes_total"`
+	NodesOnline  int    `json:"nodes_online"`
+	NodesPending int    `json:"nodes_pending"`
+	RelayCommit  string `json:"relay_commit"`
 }
 
 type publicStatusCache struct {
@@ -39,11 +40,13 @@ func (s *Server) handlePublicStatus(w http.ResponseWriter, r *http.Request) {
 			internal(w)
 			return
 		}
-		var total, online int
+		var total, online, pending int
 		for _, c := range rows {
 			total += int(c.N)
 			if string(c.Status) == "online" {
 				online = int(c.N)
+			} else if string(c.Status) == "pending" {
+				pending = int(c.N)
 			}
 		}
 		commit := s.cfg.TProxyCommit
@@ -51,10 +54,11 @@ func (s *Server) handlePublicStatus(w http.ResponseWriter, r *http.Request) {
 			commit = commit[:relayCommitShort]
 		}
 		s.publicStatus.body = publicStatus{
-			Version:     version.Version,
-			NodesTotal:  total,
-			NodesOnline: online,
-			RelayCommit: commit,
+			Version:      version.Version,
+			NodesTotal:   total,
+			NodesOnline:  online,
+			NodesPending: pending,
+			RelayCommit:  commit,
 		}
 		s.publicStatus.cachedAt = time.Now()
 	}

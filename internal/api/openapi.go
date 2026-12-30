@@ -261,6 +261,10 @@ func openAPIParameters(route APIRoute) []any {
 	if path == "/audit" {
 		query("action", apiString(), "Action prefix.")
 		query("user", apiString(), "Exact administrator username.")
+		query("result", apiSchema{"type": "string", "enum": []string{"success", "error"}}, "Filter by confirmed outcome before pagination. Omit for all events, including unknown outcomes.")
+	}
+	if path == "/dashboard/trends" {
+		query("range", apiSchema{"type": "string", "enum": []string{"1h", "6h", "24h", "7d"}, "default": "24h"}, "People chart window. Traffic totals and half-hour reporting intervals keep their 24-hour window.")
 	}
 	if path == "/audit" || strings.HasPrefix(path, "/monitoring/") || path == "/nodes/{id}/web/carriers" || strings.HasSuffix(path, "/stats") && strings.HasPrefix(path, "/keys/") {
 		query("from", apiSchema{"type": "string", "format": "date-time"}, "Range start in RFC3339; monitoring defaults to 24 hours ago, at most 31 days.")

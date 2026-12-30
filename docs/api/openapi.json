@@ -405,6 +405,18 @@
             }
           },
           {
+            "description": "Filter by confirmed outcome before pagination. Omit for all events, including unknown outcomes.",
+            "in": "query",
+            "name": "result",
+            "schema": {
+              "enum": [
+                "success",
+                "error"
+              ],
+              "type": "string"
+            }
+          },
+          {
             "description": "Range start in RFC3339; monitoring defaults to 24 hours ago, at most 31 days.",
             "in": "query",
             "name": "from",
@@ -1320,6 +1332,23 @@
       "get": {
         "description": "Requires scope `monitoring:read` and the current account role allowed by this endpoint. Write scopes do not imply read scopes.",
         "operationId": "get_api_v1_dashboard_trends",
+        "parameters": [
+          {
+            "description": "People chart window. Traffic totals and half-hour reporting intervals keep their 24-hour window.",
+            "in": "query",
+            "name": "range",
+            "schema": {
+              "default": "24h",
+              "enum": [
+                "1h",
+                "6h",
+                "24h",
+                "7d"
+              ],
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

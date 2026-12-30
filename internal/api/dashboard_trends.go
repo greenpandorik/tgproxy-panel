@@ -20,14 +20,28 @@ type peoplePointJSON struct {
 	PeopleOnline int32     `json:"people_online"`
 }
 
-// handleDashboardTrends is the last day in two figures: people online over it, and traffic
-// moved in it next to the day before when the stored history covers that whole day.
+// handleDashboardTrends returns the selected people series and fixed daily summaries.
 func (s *Server) handleDashboardTrends(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	mid := now.Add(-trendsWindow)
 	since := mid.Add(-trendsWindow)
 
-	rows, err := s.store.Q.FleetPeopleSeries(r.Context(), db.FleetPeopleSeriesParams{Since: mid, Step: trendsPeopleStep})
+	// Only the people chart follows the selected range. Traffic and reporting
+	// history always describe the last day.
+	window, step := trendsWindow, int64(trendsPeopleStep)
+	switch r.URL.Query().Get("range") {
+	case "", "24h":
+	case "1h":
+		window, step = time.Hour, 60
+	case "6h":
+		window, step = 6*time.Hour, 300
+	case "7d":
+		window, step = 7*trendsWindow, 7200
+	default:
+		badRequest(w, "invalid range")
+		return
+	}
+	rows, err := s.store.Q.FleetPeopleSeries(r.Context(), db.FleetPeopleSeriesParams{Since: now.Add(-window), Step: step})
 	if err != nil {
 		internal(w)
 		return
@@ -49,5 +63,15 @@ func (s *Server) handleDashboardTrends(w http.ResponseWriter, r *http.Request) {
 			previous = &traffic.Previous
 		}
 	}
-	writeJSON(w, 200, map[string]any{"people": people, "traffic_24h": current, "traffic_prev_24h": previous})
+	intervals, err := s.store.Q.NodeReportingIntervals(r.Context(), db.NodeReportingIntervalsParams{Since: mid, UntilAt: now})
+	if err != nil {
+		internal(w)
+		return
+	}
+	reporting := make(map[string][]int32)
+	for _, row := range intervals {
+		id := row.NodeID.String()
+		reporting[id] = append(reporting[id], row.Bucket)
+	}
+	writeJSON(w, 200, map[string]any{"as_of": now, "reporting": reporting, "people": people, "traffic_24h": current, "traffic_prev_24h": previous})
 }

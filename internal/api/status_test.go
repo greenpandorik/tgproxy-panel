@@ -11,10 +11,11 @@ import (
 )
 
 type publicStatusResp struct {
-	Version     string `json:"version"`
-	NodesTotal  int    `json:"nodes_total"`
-	NodesOnline int    `json:"nodes_online"`
-	RelayCommit string `json:"relay_commit"`
+	Version      string `json:"version"`
+	NodesTotal   int    `json:"nodes_total"`
+	NodesOnline  int    `json:"nodes_online"`
+	NodesPending int    `json:"nodes_pending"`
+	RelayCommit  string `json:"relay_commit"`
 }
 
 // The fleet's size, its health and the running version are the operator's business. The login
@@ -49,6 +50,9 @@ func TestStatusRequiresASession(t *testing.T) {
 		t.Fatalf("nodes_total = %d, want 2", got.NodesTotal)
 	}
 	// Both nodes are still "pending" (no heartbeat has arrived in a test).
+	if got.NodesPending != 2 {
+		t.Fatalf("nodes_pending = %d, want 2", got.NodesPending)
+	}
 	if got.NodesOnline != 0 {
 		t.Fatalf("nodes_online = %d, want 0", got.NodesOnline)
 	}

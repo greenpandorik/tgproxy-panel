@@ -47,6 +47,7 @@ func (s *Server) mountAudit(r chi.Router) {
 }
 
 type auditJSON struct {
+	Result     string          `json:"result"`
 	ID         int64           `json:"id"`
 	Username   string          `json:"username,omitempty"`
 	Action     string          `json:"action"`
@@ -82,7 +83,13 @@ func (s *Server) handleListAudit(w http.ResponseWriter, r *http.Request) {
 		badRequest(w, "invalid to")
 		return
 	}
+	result := q.Get("result")
+	if result != "" && result != "error" && result != "success" {
+		badRequest(w, "invalid result")
+		return
+	}
 	filter := db.ListAuditFilteredParams{
+		Result:   nonEmpty(result),
 		Limit:    int32(per),
 		Offset:   int32(offset),
 		Action:   nonEmpty(escapeLikePrefix(q.Get("action"))),
@@ -97,6 +104,7 @@ func (s *Server) handleListAudit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	total, err := s.store.Q.CountAuditFiltered(r.Context(), db.CountAuditFilteredParams{
+		Result:   filter.Result,
 		Action:   filter.Action,
 		Username: filter.Username,
 		FromAt:   filter.FromAt,
@@ -108,7 +116,7 @@ func (s *Server) handleListAudit(w http.ResponseWriter, r *http.Request) {
 	}
 	items := make([]auditJSON, 0, len(rows))
 	for _, a := range rows {
-		item := auditJSON{ID: a.ID, Action: a.Action, TargetType: a.TargetType, TargetID: a.TargetID, Meta: a.Meta, IP: a.Ip, CreatedAt: a.CreatedAt}
+		item := auditJSON{Result: a.Result, ID: a.ID, Action: a.Action, TargetType: a.TargetType, TargetID: a.TargetID, Meta: a.Meta, IP: a.Ip, CreatedAt: a.CreatedAt}
 		if a.Username != nil {
 			item.Username = *a.Username
 		}
