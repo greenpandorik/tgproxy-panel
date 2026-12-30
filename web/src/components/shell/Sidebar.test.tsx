@@ -85,6 +85,20 @@ describe('Sidebar navigation', () => {
     expect(screen.queryByText('1/2')).toBeNull();
   });
 
+  it('keeps the animated icons and accessible names in the collapsed rail', async () => {
+    renderSidebar(true);
+    for (const [name, part, count] of [
+      ['Сайты-прикрытия', '.lucide-panels-top-left path', 2],
+      ['Страница подписки', '.lucide-link-2 path', 2],
+      ['Журнал действий', '.lucide-history line', 2],
+      ['Настройки', '.lucide-settings', 1],
+    ] as const) {
+      const link = await screen.findByRole('link', { name });
+      expect(link.querySelectorAll(part)).toHaveLength(count);
+      expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
+
   it('keeps one subscription item and offers to expand the rail under the logo', async () => {
     renderSidebar(true);
     expect(await screen.findByRole('link', { name: 'Страница подписки' })).toHaveAttribute('href', '/subscription');

@@ -191,7 +191,12 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             {sections.length > 0 && (
               <CommandGroup heading={t('command.group_sections')}>
                 {sections.map((item) => (
-                  <CommandItem key={item.to} value={`section:${item.to}`} onSelect={() => run(() => navigate(item.to))}>
+                  <CommandItem
+                    key={item.to}
+                    className="panel-nav-command"
+                    value={`section:${item.to}`}
+                    onSelect={() => run(() => navigate(item.to))}
+                  >
                     <item.icon strokeWidth={1.8} aria-hidden="true" />
                     <span className="truncate">{navLabel(item, t)}</span>
                   </CommandItem>

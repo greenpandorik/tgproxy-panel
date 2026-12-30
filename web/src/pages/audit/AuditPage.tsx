@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Info, ScrollText, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, History, Info, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -270,7 +270,7 @@ export function AuditPage() {
       ) : items.length === 0 ? (
         filtered ? (
           <EmptyState
-            icon={ScrollText}
+            icon={History}
             title={t('audit.empty_filtered_title')}
             action={
               <Button type="button" variant="outline" onClick={resetFilters}>
@@ -279,7 +279,7 @@ export function AuditPage() {
             }
           />
         ) : (
-          <EmptyState icon={ScrollText} title={t('audit.empty_title')} description={t('audit.empty_description')} />
+          <EmptyState icon={History} title={t('audit.empty_title')} description={t('audit.empty_description')} />
         )
       ) : (
         <>
