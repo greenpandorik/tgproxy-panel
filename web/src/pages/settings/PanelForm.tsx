@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Clock, Send } from 'lucide-react';
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +8,7 @@ import { usePutSettings, useSettings, useTelegramTest } from '@/api/settings';
 import { useAuth } from '@/auth/AuthProvider';
 import { DraftBanner } from '@/components/common/DraftBanner';
 import { ErrorState } from '@/components/common/ErrorState';
-import { Panel, PanelBody, PanelHeader } from '@/components/common/Panel';
+import { Panel, PanelBody } from '@/components/common/Panel';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -22,7 +21,7 @@ import { ApiError } from '@/lib/api';
 import { useDraft } from '@/lib/drafts';
 import { cn } from '@/lib/utils';
 
-import { Arriving, FormColumns, FormFooter } from './formShell';
+import { Arriving, FormFooter } from './formShell';
 
 import type { Settings } from '@/api/types';
 
@@ -75,7 +74,7 @@ function valuesFromSettings(s: Settings): FormValues {
 }
 
 export function PanelForm() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { isOwner } = useAuth();
   const settingsQuery = useSettings();
   const putSettings = usePutSettings();
@@ -87,15 +86,16 @@ export function PanelForm() {
     handleSubmit,
     reset,
     watch,
-    formState: { errors, isSubmitting, isDirty },
+    formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
+    mode: 'onChange',
     defaultValues: DEFAULT_VALUES,
   });
 
   useEffect(() => {
-    if (settingsQuery.data) reset(valuesFromSettings(settingsQuery.data));
-  }, [settingsQuery.data, reset]);
+    if (!isDirty && settingsQuery.data) reset(valuesFromSettings(settingsQuery.data));
+  }, [settingsQuery.data, isDirty, reset]);
 
   const values = watch();
   const telegramEnabled = values.telegram_enabled;
@@ -118,7 +118,7 @@ export function PanelForm() {
 
   const onSubmit = async (values: FormValues) => {
     try {
-      await putSettings.mutateAsync({
+      const saved = await putSettings.mutateAsync({
         apply_interval: values.apply_interval,
         offline_after: values.offline_after,
         telegram_alerts: {
@@ -129,6 +129,7 @@ export function PanelForm() {
         },
       });
       draft.clear();
+      reset(valuesFromSettings(saved));
       toast.add({ description: t('settings.panel_save_success'), type: 'success' });
     } catch (err) {
       toast.add({ description: err instanceof ApiError ? err.message : t('common.error_generic'), type: 'error' });
@@ -153,18 +154,7 @@ export function PanelForm() {
 
   const canTestTelegram = !clearToken && (tokenSet || botTokenValue.trim().length > 0) && chatIdValue.trim().length > 0;
 
-  if (settingsQuery.isLoading) {
-    // Two panels and the footer strip, in silhouette, at the sizes they land at.
-    return (
-      <div className="flex flex-col gap-4">
-        <FormColumns>
-          <Skeleton className="h-40 w-full rounded-surface" />
-          <Skeleton className="h-40 w-full rounded-surface" />
-        </FormColumns>
-        <Skeleton className="h-14 w-full rounded-surface" />
-      </div>
-    );
-  }
+  if (settingsQuery.isLoading) return <Skeleton className="h-96 w-full rounded-surface" />;
 
   if (settingsQuery.isError) {
     return (
@@ -178,187 +168,222 @@ export function PanelForm() {
     );
   }
 
-  const disabled = !isOwner;
+  const intervals = [
+    { name: 'apply_interval', id: 'panel-apply-interval', min: 10, summary: 'interval' },
+    { name: 'offline_after', id: 'panel-offline-after', min: 30, summary: 'timeout' },
+  ] as const;
+  const seconds = new Intl.NumberFormat(i18n.language, { style: 'unit', unit: 'second', unitDisplay: 'narrow' });
+  const invalid = !!errors.apply_interval || !!errors.offline_after;
+  const changes = intervals
+    .filter(({ name }) => dirtyFields[name])
+    .map(
+      ({ name, summary }) =>
+        `${t(`adminRefresh.settings.${summary}`)} ${settingsQuery.data?.[name]} → ${seconds.format(values[name])}`,
+    );
+  if (
+    dirtyFields.telegram_enabled ||
+    dirtyFields.chat_id ||
+    dirtyFields.telegram_language ||
+    dirtyFields.bot_token ||
+    dirtyFields.clear_token
+  ) {
+    changes.push(t('adminRefresh.settings.notifications'));
+  }
+  const cancel = () => {
+    draft.clear();
+    reset();
+  };
 
-  return (
-    <form className="flex flex-col gap-4" onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate>
-      {draft.draft && <DraftBanner savedAt={draft.draft.savedAt} onResume={resumeDraft} onDiscard={draft.clear} />}
-
-      <FormColumns>
-        <Arriving>
-          <Panel>
-            <PanelHeader
-              icon={Clock}
-              title={t('settings.panel_section_intervals')}
-              actions={<HelpButton topic="settings.panel" />}
-            />
-            <PanelBody className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 sm:grid-rows-[auto_auto_auto] sm:gap-y-2">
-              <div className="grid gap-2 sm:row-span-3 sm:grid-rows-subgrid">
-                <Label htmlFor="panel-apply-interval" className="self-end">
-                  {t('settings.panel_apply_interval')}
+  const content = (
+    <>
+      <PanelBody className="space-y-4 pb-0">
+        <div className="space-y-1">
+          <h2 className="text-title">{t('workspace.settings_panel')}</h2>
+          <p className="max-w-[72ch] text-body text-mute">{t('workspace.settings_panel_hint')}</p>
+        </div>
+        {draft.draft && <DraftBanner savedAt={draft.draft.savedAt} onResume={resumeDraft} onDiscard={draft.clear} />}
+        <div className="divide-y divide-hairline border-y border-hairline">
+          {intervals.map(({ name, id, min }) => (
+            <div key={name} className="flex items-center justify-between gap-4 py-5">
+              <div className="space-y-1">
+                <Label htmlFor={id} className="font-semibold">
+                  {t(`settings.panel_${name}`)}
                 </Label>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="panel-apply-interval"
-                    type="number"
-                    min={10}
-                    max={3600}
-                    className="mono text-mono max-w-32"
-                    disabled={disabled}
-                    {...register('apply_interval')}
-                    aria-invalid={!!errors.apply_interval}
-                    aria-describedby="panel-apply-interval-hint"
-                  />
-                  <span className="text-label text-mute">{t('settings.panel_seconds')}</span>
-                </div>
-                <p
-                  id="panel-apply-interval-hint"
-                  className={cn('text-label', errors.apply_interval ? 'text-destructive' : 'text-mute')}
-                >
-                  {t('settings.panel_apply_interval_hint')}
+                <p id={`${id}-hint`} className={cn('text-label', errors[name] ? 'text-destructive' : 'text-mute')}>
+                  {t(`settings.panel_${name}_hint`)}
                 </p>
               </div>
-
-              <div className="grid gap-2 sm:row-span-3 sm:grid-rows-subgrid">
-                <Label htmlFor="panel-offline-after" className="self-end">
-                  {t('settings.panel_offline_after')}
-                </Label>
-                <div className="flex items-center gap-2">
+              {isOwner ? (
+                <span className="relative w-22 shrink-0 sm:w-26">
                   <Input
-                    id="panel-offline-after"
+                    id={id}
                     type="number"
-                    min={30}
+                    min={min}
                     max={3600}
-                    className="mono text-mono max-w-32"
-                    disabled={disabled}
-                    {...register('offline_after')}
-                    aria-invalid={!!errors.offline_after}
-                    aria-describedby="panel-offline-after-hint"
+                    className="h-10 pr-7 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                    {...register(name, { valueAsNumber: true })}
+                    aria-invalid={!!errors[name]}
+                    aria-describedby={`${id}-hint`}
                   />
-                  <span className="text-label text-mute">{t('settings.panel_seconds')}</span>
-                </div>
-                <p
-                  id="panel-offline-after-hint"
-                  className={cn('text-label', errors.offline_after ? 'text-destructive' : 'text-mute')}
-                >
-                  {t('settings.panel_offline_after_hint')}
-                </p>
-              </div>
-            </PanelBody>
-          </Panel>
-        </Arriving>
-
-        <Arriving index={1}>
-          <Panel>
-            <PanelHeader
-              icon={Send}
-              title={t('settings.panel_telegram_alerts')}
-              actions={
-                <>
-                  <HelpButton topic="settings.telegram" />
-                  <Controller
-                    control={control}
-                    name="telegram_enabled"
-                    render={({ field }) => (
-                      <Switch
-                        id="panel-telegram-enabled"
-                        aria-label={t('settings.panel_telegram_enabled')}
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                        disabled={disabled}
-                      />
-                    )}
-                  />
-                </>
-              }
-            />
-            <PanelBody className="space-y-4">
-              <p className="text-label text-mute">{t('settings.panel_telegram_hint')}</p>
-
-              {telegramEnabled && (
-                <>
-                  <div className="space-y-2">
-                    <Label htmlFor="panel-chat-id">{t('settings.panel_telegram_chat_id')}</Label>
-                    <Input id="panel-chat-id" className="mono text-mono max-w-48" disabled={disabled} {...register('chat_id')} />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="panel-telegram-language">{t('settings.panel_telegram_language')}</Label>
-                    <select
-                      id="panel-telegram-language"
-                      className="ops-select max-w-48"
-                      disabled={disabled}
-                      aria-describedby="panel-telegram-language-hint"
-                      {...register('telegram_language')}
-                    >
-                      <option value="ru">{t('settings.panel_telegram_language_ru')}</option>
-                      <option value="en">{t('settings.panel_telegram_language_en')}</option>
-                    </select>
-                    <p id="panel-telegram-language-hint" className="text-label text-mute">
-                      {t('settings.panel_telegram_language_hint')}
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <Label htmlFor="panel-bot-token">{t('settings.panel_telegram_bot_token')}</Label>
-                      <span className="flex items-center gap-1.5 text-label text-mute">
-                        <span
-                          className={cn('size-[7px] shrink-0 rounded-pill', tokenSet ? 'bg-ok' : 'bg-pending')}
-                          aria-hidden="true"
-                        />
-                        {tokenSet ? t('settings.panel_telegram_token_set') : t('settings.panel_telegram_token_not_set')}
-                      </span>
-                    </div>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                      <Input
-                        id="panel-bot-token"
-                        type="password"
-                        autoComplete="off"
-                        className="mono text-mono"
-                        placeholder={tokenSet ? t('settings.panel_telegram_bot_token_placeholder') : undefined}
-                        disabled={disabled || clearToken}
-                        {...register('bot_token')}
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="self-start sm:shrink-0 sm:self-auto"
-                        disabled={disabled || !canTestTelegram || telegramTest.isPending}
-                        onClick={() => void onTestMessage()}
-                      >
-                        {telegramTest.isPending
-                          ? t('settings.panel_telegram_test_sending')
-                          : t('settings.panel_telegram_test_button')}
-                      </Button>
-                    </div>
-                    {tokenSet && (
-                      <label className="flex items-center gap-2 pt-1 text-label text-mute">
-                        <Controller
-                          control={control}
-                          name="clear_token"
-                          render={({ field }) => (
-                            <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(!!v)} disabled={disabled} />
-                          )}
-                        />
-                        {t('settings.panel_telegram_clear_token')}
-                      </label>
-                    )}
-                  </div>
-                </>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-label text-mute"
+                  >
+                    {seconds.formatToParts(1).find((part) => part.type === 'unit')?.value}
+                  </span>
+                </span>
+              ) : (
+                <span id={id} className="text-body tabular-nums">
+                  {seconds.format(values[name])}
+                </span>
               )}
-            </PanelBody>
-          </Panel>
-        </Arriving>
-      </FormColumns>
+            </div>
+          ))}
+          <div className="space-y-4 py-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-1">
+                  <Label htmlFor="panel-telegram-enabled" className="font-semibold">
+                    {t('settings.panel_telegram_alerts')}
+                  </Label>
+                  <HelpButton topic="settings.telegram" />
+                </div>
+                <p className="text-label text-mute">{t('settings.panel_telegram_hint')}</p>
+              </div>
+              <Controller
+                control={control}
+                name="telegram_enabled"
+                render={({ field }) => (
+                  <Switch
+                    id="panel-telegram-enabled"
+                    aria-label={t('settings.panel_telegram_enabled')}
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    disabled={!isOwner}
+                  />
+                )}
+              />
+            </div>
+            {telegramEnabled && !isOwner && (
+              <dl className="grid gap-3 text-body sm:grid-cols-2 [&_dt]:text-label [&_dt]:text-mute">
+                <div>
+                  <dt>{t('settings.panel_telegram_chat_id')}</dt>
+                  <dd className="wrap-anywhere">{chatIdValue || '—'}</dd>
+                </div>
+                <div>
+                  <dt>{t('settings.panel_telegram_language')}</dt>
+                  <dd>{t(`settings.panel_telegram_language_${values.telegram_language}`)}</dd>
+                </div>
+              </dl>
+            )}
+            {telegramEnabled && isOwner && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="panel-chat-id">{t('settings.panel_telegram_chat_id')}</Label>
+                  <Input id="panel-chat-id" className="mono text-mono max-w-48" {...register('chat_id')} />
+                </div>
 
-      <FormFooter note={!isOwner ? t('settings.panel_owner_only_note') : undefined} dirty={isOwner && isDirty}>
+                <div className="space-y-2">
+                  <Label htmlFor="panel-telegram-language">{t('settings.panel_telegram_language')}</Label>
+                  <select
+                    id="panel-telegram-language"
+                    className="ops-select max-w-48"
+                    aria-describedby="panel-telegram-language-hint"
+                    {...register('telegram_language')}
+                  >
+                    <option value="ru">{t('settings.panel_telegram_language_ru')}</option>
+                    <option value="en">{t('settings.panel_telegram_language_en')}</option>
+                  </select>
+                  <p id="panel-telegram-language-hint" className="text-label text-mute">
+                    {t('settings.panel_telegram_language_hint')}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="panel-bot-token">{t('settings.panel_telegram_bot_token')}</Label>
+                    <span className="flex items-center gap-1.5 text-label text-mute">
+                      <span
+                        className={cn('size-[7px] shrink-0 rounded-pill', tokenSet ? 'bg-ok' : 'bg-pending')}
+                        aria-hidden="true"
+                      />
+                      {tokenSet ? t('settings.panel_telegram_token_set') : t('settings.panel_telegram_token_not_set')}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <Input
+                      id="panel-bot-token"
+                      type="password"
+                      autoComplete="off"
+                      className="mono text-mono"
+                      placeholder={tokenSet ? t('settings.panel_telegram_bot_token_placeholder') : undefined}
+                      disabled={clearToken}
+                      {...register('bot_token')}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="self-start sm:shrink-0 sm:self-auto"
+                      disabled={!canTestTelegram || telegramTest.isPending}
+                      onClick={() => void onTestMessage()}
+                    >
+                      {telegramTest.isPending
+                        ? t('settings.panel_telegram_test_sending')
+                        : t('settings.panel_telegram_test_button')}
+                    </Button>
+                  </div>
+                  {tokenSet && (
+                    <label className="flex items-center gap-2 pt-1 text-label text-mute">
+                      <Controller
+                        control={control}
+                        name="clear_token"
+                        render={({ field }) => <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(!!v)} />}
+                      />
+                      {t('settings.panel_telegram_clear_token')}
+                    </label>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </PanelBody>
+      <FormFooter
+        className="rounded-t-none border-0 px-(--panel-x) py-5"
+        note={!isOwner ? t('settings.panel_owner_only_note') : undefined}
+        dirty={isOwner && isDirty}
+        changes={
+          invalid ? <span className="text-err">{t('adminRefresh.settings.invalid')}</span> : changes.join(' · ') || undefined
+        }
+        pending={isSubmitting}
+        onCancel={cancel}
+      >
         {isOwner && (
-          <Button type="submit" disabled={isSubmitting || !isDirty}>
+          <Button type="submit" disabled={isSubmitting || !isDirty || invalid}>
             {t('common.save')}
           </Button>
         )}
       </FormFooter>
-    </form>
+    </>
+  );
+  return (
+    <Arriving>
+      <Panel className="overflow-visible">
+        {isOwner ? (
+          <form
+            className="min-w-0"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (isDirty && !isSubmitting) void handleSubmit(onSubmit)(e);
+            }}
+            noValidate
+          >
+            {content}
+          </form>
+        ) : (
+          content
+        )}
+      </Panel>
+    </Arriving>
   );
 }

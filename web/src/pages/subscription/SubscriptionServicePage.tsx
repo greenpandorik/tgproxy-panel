@@ -52,11 +52,15 @@ function CommandBox({ value, label }: { value: string; label: string }) {
 
 export function SubscriptionServiceSection() {
   const { t } = useTranslation();
-  const query = useSubscriptionService();
+  const { isWriter } = useAuth();
+  const query = useSubscriptionService(isWriter);
+  if (!isWriter) return <p role="status">{t('adminRefresh.subscription.restricted')}</p>;
   const svc = query.data;
   if (query.isLoading) return <Skeleton className="h-96 w-full" />;
   if (query.isError || !svc) {
-    return <ErrorState message={query.error?.message ?? ''} onRetry={() => void query.refetch()} retryLabel={t('common.refresh')} />;
+    return (
+      <ErrorState message={query.error?.message ?? ''} onRetry={() => void query.refetch()} retryLabel={t('common.refresh')} />
+    );
   }
   return <ServiceForm key={`${svc.public_url}|${svc.hide_on_panel}`} svc={svc} />;
 }
@@ -77,8 +81,22 @@ function ServiceForm({ svc }: { svc: SubscriptionService }) {
   const [error, setError] = useState('');
 
   const savedDomain = hostOf(svc.public_url);
-  const wantDomain = where === 'own' ? domain.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '') : '';
-  const dirty = wantDomain !== savedDomain || (where === 'own' && hide !== svc.hide_on_panel);
+  const wantDomain =
+    where === 'own'
+      ? domain
+          .trim()
+          .toLowerCase()
+          .replace(/^https?:\/\//, '')
+          .replace(/\/+$/, '')
+      : '';
+  const dirty =
+    where !== (savedDomain ? 'own' : 'panel') || wantDomain !== savedDomain || (where === 'own' && hide !== svc.hide_on_panel);
+  const cancel = () => {
+    setWhere(savedDomain ? 'own' : 'panel');
+    setDomain(savedDomain);
+    setHide(svc.hide_on_panel);
+    setError('');
+  };
   const panelHost = hostOf(svc.panel_url);
   const shownDomain = savedDomain || wantDomain || 'sub.example.com';
 
@@ -110,15 +128,17 @@ function ServiceForm({ svc }: { svc: SubscriptionService }) {
         <Panel>
           <PanelHeader icon={Globe} title={t('service.where_title')} />
           <PanelBody className="space-y-4">
-            <SegmentedControl
-              label={t('service.where_title')}
-              value={where}
-              onChange={(v) => setWhere(v as Where)}
-              options={[
-                { value: 'panel', label: t('service.where_panel') },
-                { value: 'own', label: t('service.where_own') },
-              ]}
-            />
+            {isOwner && (
+              <SegmentedControl
+                label={t('service.where_title')}
+                value={where}
+                onChange={(v) => setWhere(v as Where)}
+                options={[
+                  { value: 'panel', label: t('service.where_panel') },
+                  { value: 'own', label: t('service.where_own') },
+                ]}
+              />
+            )}
             {where === 'panel' ? (
               <p className="text-label text-mute">{t('service.where_panel_hint', { host: panelHost })}</p>
             ) : (
@@ -145,7 +165,9 @@ function ServiceForm({ svc }: { svc: SubscriptionService }) {
                   <span className="space-y-0.5">
                     <span className="block text-body">{t('service.hide_on_panel')}</span>
                     <span className="block text-label text-mute">
-                      {hide ? t('service.hide_on_panel_on', { host: panelHost }) : t('service.hide_on_panel_off', { host: panelHost })}
+                      {hide
+                        ? t('service.hide_on_panel_on', { host: panelHost })
+                        : t('service.hide_on_panel_off', { host: panelHost })}
                     </span>
                   </span>
                 </label>
@@ -153,7 +175,16 @@ function ServiceForm({ svc }: { svc: SubscriptionService }) {
             )}
             {isOwner && (
               <div className="flex flex-wrap items-center gap-2">
-                <Button type="button" disabled={!dirty || put.isPending || (where === 'own' && !wantDomain)} onClick={() => void save()}>
+                {dirty && (
+                  <Button type="button" variant="ghost" disabled={put.isPending} onClick={cancel}>
+                    {t('adminRefresh.settings.cancel')}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  disabled={!dirty || put.isPending || (where === 'own' && !wantDomain)}
+                  onClick={() => void save()}
+                >
                   {t('common.save')}
                 </Button>
                 {savedDomain && (
@@ -181,7 +212,10 @@ function ServiceForm({ svc }: { svc: SubscriptionService }) {
               <li>{t('service.same_step_dns', { domain: shownDomain })}</li>
               <li>
                 {t('service.same_step_command')}
-                <CommandBox value={`sudo /opt/tgproxy-panel/install.sh --update --sub-domain ${shownDomain}`} label={t('service.copy_command')} />
+                <CommandBox
+                  value={`sudo /opt/tgproxy-panel/install.sh --update --sub-domain ${shownDomain}`}
+                  label={t('service.copy_command')}
+                />
               </li>
               <li>{t('service.same_step_save')}</li>
             </ol>
@@ -227,7 +261,7 @@ function ServiceForm({ svc }: { svc: SubscriptionService }) {
                 </div>
               </dl>
             )}
-            {issued ? (
+            {issued && isOwner ? (
               <div className="space-y-2 rounded-control border border-hairline-strong p-3">
                 <p className="text-label text-warn">{t('service.command_once')}</p>
                 <ol className="list-decimal space-y-2 pl-5 text-body">
@@ -262,31 +296,35 @@ function ServiceForm({ svc }: { svc: SubscriptionService }) {
         </Panel>
       </div>
 
-      <ConfirmDialog
-        open={confirmReissue}
-        onOpenChange={setConfirmReissue}
-        title={t('service.reissue_title')}
-        description={t('service.reissue_description')}
-        confirmLabel={t('service.reissue')}
-        onConfirm={issueToken}
-      />
-      <ConfirmDialog
-        open={confirmRevoke}
-        onOpenChange={setConfirmRevoke}
-        title={t('service.revoke_title')}
-        description={t('service.revoke_description')}
-        destructive
-        confirmLabel={t('service.revoke')}
-        onConfirm={async () => {
-          try {
-            await revoke.mutateAsync();
-            setIssued(null);
-            toast.add({ description: t('service.revoked'), type: 'success' });
-          } catch (err) {
-            toast.add({ description: err instanceof ApiError ? err.message : t('common.error_generic'), type: 'error' });
-          }
-        }}
-      />
+      {isOwner && (
+        <>
+          <ConfirmDialog
+            open={confirmReissue}
+            onOpenChange={setConfirmReissue}
+            title={t('service.reissue_title')}
+            description={t('service.reissue_description')}
+            confirmLabel={t('service.reissue')}
+            onConfirm={issueToken}
+          />
+          <ConfirmDialog
+            open={confirmRevoke}
+            onOpenChange={setConfirmRevoke}
+            title={t('service.revoke_title')}
+            description={t('service.revoke_description')}
+            destructive
+            confirmLabel={t('service.revoke')}
+            onConfirm={async () => {
+              try {
+                await revoke.mutateAsync();
+                setIssued(null);
+                toast.add({ description: t('service.revoked'), type: 'success' });
+              } catch (err) {
+                toast.add({ description: err instanceof ApiError ? err.message : t('common.error_generic'), type: 'error' });
+              }
+            }}
+          />
+        </>
+      )}
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -83,6 +84,21 @@ describe('SettingsPage tabs', () => {
     expect(await screen.findByRole('heading', { name: 'Интеграции' })).toBeInTheDocument();
     expect(tabNames()).not.toContain('Учётные записи');
     expect(tabNames()).not.toContain('Резервные копии');
+  });
+
+  it('groups the mobile selector and shows no restricted forms on a viewer deep link', async () => {
+    mockApi('viewer', { alert_webhook_configured: false, metrics_token_set: false });
+    renderPage('/settings?section=branding');
+    expect(await screen.findByRole('heading', { name: 'Уведомления и опрос серверов' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Настройки' });
+    const picker = within(nav).getByRole('combobox');
+    expect(within(picker).getAllByRole('group')).toHaveLength(2);
+    expect(tabNames()).not.toContain('Оформление');
+    expect(document.querySelector('form')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Сохранить' })).toBeNull();
+    expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).includes('/branding/profiles'))).toBe(false);
+    await userEvent.selectOptions(picker, 'integrations');
+    expect(await screen.findByRole('heading', { name: 'Интеграции' })).toBeInTheDocument();
   });
 
   it('opens personal API tokens for a viewer', async () => {

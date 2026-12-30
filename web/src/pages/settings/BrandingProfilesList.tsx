@@ -242,7 +242,7 @@ export function BrandingProfilesList() {
   if (profilesQuery.isLoading) {
     // The rail on the left and the stack of form panels on the right, in silhouette.
     return (
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[288px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 @min-[52rem]:grid-cols-[250px_minmax(0,1fr)]">
         <Skeleton className="h-64 w-full rounded-surface" />
         <div className="space-y-4">
           <Skeleton className="h-48 w-full rounded-surface" />
@@ -264,7 +264,7 @@ export function BrandingProfilesList() {
   }
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[288px_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 @min-[52rem]:grid-cols-[250px_minmax(0,1fr)]">
       <div className="flex flex-col gap-4">
         <Arriving>
           <Panel>
@@ -290,7 +290,7 @@ export function BrandingProfilesList() {
         </Button>
       </div>
 
-      <div className="min-w-0">
+      <div className="@container/branding min-w-0">
         <BrandingForm key={selected.id} profile={selected} onDirtyChange={setDirty} />
       </div>
 

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { Button } from '@/components/ui/button';
 import { ENTER_CLASS, enterDelay } from '@/components/ui/motion';
 import { cn } from '@/lib/utils';
 
@@ -27,19 +28,47 @@ export function FormColumns({ className, children }: { className?: string; child
  * The strip under a form with its buttons. With `dirty` it says the changes are not saved yet, and
  * it stays at the bottom of the screen while the form is longer than the screen.
  */
-export function FormFooter({ note, dirty, children }: { note?: ReactNode; dirty?: boolean; children?: ReactNode }) {
+interface FormFooterProps {
+  note?: ReactNode;
+  dirty?: boolean;
+  changes?: ReactNode;
+  onCancel?: () => void;
+  pending?: boolean;
+  className?: string;
+  children?: ReactNode;
+}
+
+export function FormFooter({ note, dirty, changes, onCancel, pending, className, children }: FormFooterProps) {
   const { t } = useTranslation();
   return (
-    <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-surface border border-hairline-strong bg-card px-4 py-3">
-      {dirty ? (
-        <p role="status" className="flex min-w-0 items-center gap-2 text-label text-foreground">
-          <span className="size-[7px] shrink-0 rounded-pill bg-warn" aria-hidden="true" />
-          {t('settings.unsaved')}
-        </p>
-      ) : (
-        note && <p className="min-w-0 text-label text-mute">{note}</p>
+    <div
+      className={cn(
+        'sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-surface border border-hairline-strong bg-card px-4 py-3',
+        className,
       )}
-      {children && <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>}
+    >
+      {dirty !== undefined || note ? (
+        <div role="status" className="min-w-0 text-label text-mute">
+          {dirty ? (
+            <span className="flex items-center gap-2 text-foreground">
+              <span className="size-[7px] shrink-0 rounded-pill bg-warn" aria-hidden="true" />
+              {changes ?? t('settings.unsaved')}
+            </span>
+          ) : (
+            (note ?? t('adminRefresh.settings.unchanged'))
+          )}
+        </div>
+      ) : null}
+      {children && (
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
+          {dirty && onCancel && (
+            <Button type="button" variant="ghost" disabled={pending} onClick={onCancel}>
+              {t('adminRefresh.settings.cancel')}
+            </Button>
+          )}
+          {children}
+        </div>
+      )}
     </div>
   );
 }

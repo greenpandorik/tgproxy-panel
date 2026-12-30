@@ -23,8 +23,9 @@ export interface ServiceToken {
 
 const serviceKey = ['subscription-service'] as const;
 
-export const useSubscriptionService = () =>
+export const useSubscriptionService = (enabled: boolean) =>
   useQuery({
+    enabled,
     queryKey: serviceKey,
     queryFn: () => api.get<SubscriptionService>('/api/v1/subscription-service'),
     refetchInterval: 30_000,

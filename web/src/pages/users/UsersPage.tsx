@@ -1,5 +1,7 @@
 import {
   CalendarPlus,
+  ChevronDown,
+  Clock3,
   Columns3,
   Copy,
   ListFilter,
@@ -7,6 +9,7 @@ import {
   Plus,
   Power,
   RefreshCw,
+  Search,
   Trash2,
   TriangleAlert,
   Users,
@@ -49,13 +52,15 @@ import { toast } from '@/components/ui/toast';
 import { HelpButton } from '@/help';
 import { ApiError } from '@/lib/api';
 import { formatBytes, formatDate, formatDateTime, formatNumber, formatRelativeTime } from '@/lib/format';
+import { useMediaQuery } from '@/lib/useMediaQuery';
 import { cn } from '@/lib/utils';
 
 import { BatchResultDialog } from './BatchResultDialog';
 import { BulkExtendDialog } from './BulkExtendDialog';
 import { CreateUserDialog } from './CreateUserDialog';
 import { StateBadge } from './StateBadge';
-import { TONE_TEXT, expiryTone, shortHost } from './userState';
+import { expiryTone, shortHost } from './userState';
+import { UserInitials } from './UserInitials';
 import { UserDialog } from './UserDialog';
 import { extendExpiry, toLocalInputValue } from './userForm';
 
@@ -69,7 +74,7 @@ const PAGE_SIZE_STORAGE = 'tgwp-users-page-size';
 type StateFilter = KeyState | 'expiring' | 'all';
 
 const STATE_FILTERS: StateFilter[] = ['all', 'active', 'pending', 'expiring', 'expired', 'disabled', 'revoked'];
-const CHIPS: StateFilter[] = ['all', 'active', 'expiring', 'expired', 'disabled', 'pending', 'revoked'];
+const CHIPS: StateFilter[] = ['all', 'active', 'expiring', 'disabled', 'expired', 'pending', 'revoked'];
 const RARE_CHIPS: StateFilter[] = ['pending', 'revoked'];
 const TYPE_FILTERS: KeyType[] = ['PERSONAL', 'SHARED'];
 
@@ -132,11 +137,37 @@ function errText(err: unknown, fallback: string): string {
 
 function ExpiresCell({ iso }: { iso: string | null }) {
   const { t, i18n } = useTranslation();
-  if (!iso) return <span className="text-label text-mute">{t('keys.no_expiry')}</span>;
+  if (!iso) return <span className="text-label">{t('keys.no_expiry')}</span>;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return <span className="text-mute">—</span>;
+  const tone = expiryTone(iso);
+  const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  const day = date.toDateString();
+  const label =
+    day === today.toDateString()
+      ? t('adminRefresh.today')
+      : day === tomorrow.toDateString()
+        ? t('adminRefresh.tomorrow')
+        : date.toLocaleDateString(i18n.language, {
+            day: 'numeric',
+            month: 'short',
+            year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric',
+          });
   return (
-    <span className={cn('text-label', TONE_TEXT[expiryTone(iso)])} title={formatDateTime(iso, i18n.language)}>
-      {formatRelativeTime(iso, i18n.language)}
-    </span>
+    <time
+      dateTime={iso}
+      title={formatDateTime(iso, i18n.language)}
+      className={cn(
+        'inline-flex items-center gap-1.5 text-label whitespace-nowrap',
+        tone === 'warn' && 'font-medium text-warn',
+        tone === 'err' && 'font-medium text-err',
+      )}
+    >
+      {tone === 'warn' && <Clock3 className="size-3.5 max-md:hidden" aria-hidden="true" />}
+      {label}
+    </time>
   );
 }
 
@@ -172,6 +203,12 @@ function OnlineCell({ user }: { user: AccessKey }) {
 
 function ServerChips({ nodes }: { nodes: AccessKey['nodes'] }) {
   if (nodes.length === 0) return <span className="mono text-mono text-dim">—</span>;
+  if (nodes.length === 1)
+    return (
+      <span className="block truncate text-body" title={nodes[0].hostname}>
+        {nodes[0].node_name || shortHost(nodes[0].hostname)}
+      </span>
+    );
   const shown = nodes.length > 3 ? nodes.slice(0, 2) : nodes;
   const rest = nodes.slice(shown.length);
   return (
@@ -186,21 +223,25 @@ function ServerChips({ nodes }: { nodes: AccessKey['nodes'] }) {
   );
 }
 
-function UserName({ user }: { user: AccessKey }) {
+function UserName({ user, showSlug }: { user: AccessKey; showSlug: boolean }) {
   const { t } = useTranslation();
+  const slug = showSlug ? user.sub_slug : null;
   return (
-    <span className="block min-w-0">
-      <span className="flex min-w-0 items-center gap-2">
-        <span className="text-body font-medium wrap-break-word text-foreground">{user.label}</span>
-        {user.type === 'SHARED' && <Badge className="shrink-0">{t('keys.type_shared')}</Badge>}
-      </span>
-      {(user.owner_label || user.sub_slug) && (
-        <span className="block truncate text-label text-mute">
-          {user.owner_label}
-          {user.owner_label && user.sub_slug ? ' · ' : ''}
-          {user.sub_slug && <span className="mono">/s/{user.sub_slug}</span>}
+    <span className="flex min-w-0 items-center gap-3">
+      <UserInitials label={user.label} />
+      <span className="block min-w-0">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-body font-medium text-foreground">{user.label}</span>
+          {user.type === 'SHARED' && <Badge className="shrink-0">{t('keys.type_shared')}</Badge>}
         </span>
-      )}
+        {(user.owner_label || slug) && (
+          <span className="block truncate text-label text-mute">
+            {user.owner_label}
+            {user.owner_label && slug ? ' · ' : ''}
+            {slug && <span className="mono">/s/{slug}</span>}
+          </span>
+        )}
+      </span>
     </span>
   );
 }
@@ -224,18 +265,23 @@ function StateChip({
     <button
       type="button"
       aria-pressed={pressed}
-      title={title}
+      title={count === undefined ? title : [label, count, title].filter((v) => v !== undefined).join(' · ')}
       onClick={onClick}
       className={cn(
-        'inline-flex h-8 shrink-0 items-center gap-2 rounded-control border px-3 text-label transition-[background-color,border-color,color,scale] outline-none active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-ring',
-        pressed
-          ? 'border-primary/70 bg-primary/12 font-medium text-foreground'
-          : 'border-hairline-strong text-mute hover:border-mute/55 hover:bg-elevated hover:text-foreground',
+        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control px-2 text-label xl:px-2.5 xl:text-body transition-[background-color,border-color,color,scale] outline-none active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-ring',
+        pressed ? 'bg-primary/15 font-medium text-brand-ink' : 'text-mute hover:bg-elevated hover:text-foreground',
       )}
     >
       {label}
       {count !== undefined && (
-        <span className={cn('mono text-mono', pressed ? 'text-foreground' : (tone ?? 'text-mute'))}>{count}</span>
+        <span
+          className={cn(
+            'sr-only text-label tabular-nums @min-[75rem]:not-sr-only',
+            pressed ? 'text-foreground' : (tone ?? 'text-mute'),
+          )}
+        >
+          {count}
+        </span>
       )}
     </button>
   );
@@ -256,6 +302,8 @@ export function UsersPage() {
   const { t, i18n } = useTranslation();
   const { isWriter } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const narrow = useMediaQuery('(max-width: 47.999rem)');
+  const opener = useRef<HTMLButtonElement>(null);
 
   const q = searchParams.get('q') ?? '';
   const [searchInput, setSearchInput] = useState(q);
@@ -279,7 +327,7 @@ export function UsersPage() {
   const node = searchParams.get('node');
   const page = Math.max(1, Number.parseInt(searchParams.get('page') ?? '', 10) || 1);
   const openId = searchParams.get('user') ?? searchParams.get('key');
-  const createOpen = searchParams.get('create') === '1';
+  const createOpen = isWriter && !openId && searchParams.get('create') === '1';
 
   // The selection follows the operator across pages of one result set, but a new search or filter
   // is a different set: users picked under the old one would be hidden from view yet still go to
@@ -303,7 +351,7 @@ export function UsersPage() {
         if (opts.firstPage) next.delete('page');
         return next;
       },
-      { replace: !opts.push },
+      { replace: !opts.push, preventScrollReset: true },
     );
   };
   const setParam = (name: string, value: string | null) => updateParams({ [name]: value });
@@ -317,18 +365,25 @@ export function UsersPage() {
     setParam('user', id);
   };
 
-  const searchTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(searchTimer.current), []);
-  const search = (value: string) => {
-    setSearchInput(value);
-    window.clearTimeout(searchTimer.current);
-    searchTimer.current = window.setTimeout(() => {
-      const next = value.trim();
-      if (next === q) return;
+  // Read the latest URL after the debounce, including filters or a sheet opened while typing.
+  useEffect(() => {
+    const next = searchInput.trim();
+    if (next === q) return;
+    const timer = window.setTimeout(() => {
       setSyncedQ(next);
-      updateParams({ q: next || null }, { firstPage: true });
+      setSearchParams(
+        (current) => {
+          const updated = new URLSearchParams(current);
+          if (next) updated.set('q', next);
+          else updated.delete('q');
+          updated.delete('page');
+          return updated;
+        },
+        { replace: true, preventScrollReset: true },
+      );
     }, 300);
-  };
+    return () => window.clearTimeout(timer);
+  }, [q, searchInput, setSearchParams]);
 
   const changePageSize = (size: number) => {
     const firstRow = (page - 1) * pageSize;
@@ -380,6 +435,8 @@ export function UsersPage() {
   }, [pageGone, lastPage, setSearchParams]);
 
   const chips = CHIPS.filter((id) => !RARE_CHIPS.includes(id) || state === id || (chipCount(id, summary) ?? 0) > 0);
+  const mainChips = narrow ? chips.slice(0, 3) : chips;
+  const moreChips = narrow ? chips.slice(3) : [];
   const chipTone = (id: StateFilter, count: number | undefined) =>
     !count ? undefined : id === 'expiring' ? 'text-warn' : id === 'expired' ? 'text-err' : undefined;
 
@@ -390,7 +447,7 @@ export function UsersPage() {
     setColumns(next);
     saveColumns(next);
   };
-  const show = (col: Column) => columns.has(col);
+  const show = (col: Column) => columns.has(col) && (col !== 'link' || isWriter);
 
   const toggleOne = (id: string, checked: boolean) =>
     setSelected((prev) => {
@@ -411,6 +468,11 @@ export function UsersPage() {
   const pageSelected = items.filter((k) => selected.has(k.id)).length;
   const onRowClick = (e: MouseEvent<HTMLElement>, id: string) => {
     if ((e.target as HTMLElement).closest(ROW_CONTROLS)) return;
+    opener.current = e.currentTarget.querySelector<HTMLButtonElement>('[data-user-open]');
+    openUser(id);
+  };
+  const openFromButton = (e: MouseEvent<HTMLButtonElement>, id: string) => {
+    opener.current = e.currentTarget;
     openUser(id);
   };
 
@@ -490,7 +552,6 @@ export function UsersPage() {
   const extraFilters = (type !== 'all' ? 1 : 0) + (node ? 1 : 0);
   const noUsers = summary?.total === 0 && !filtered;
   const resetFilters = () => {
-    window.clearTimeout(searchTimer.current);
     setSearchInput('');
     setSyncedQ('');
     updateParams({ q: null, state: null, type: null, node: null }, { push: true, firstPage: true });
@@ -509,34 +570,50 @@ export function UsersPage() {
     <>
       <PageHeader
         title={t('users.title')}
+        count={narrow ? undefined : usersQuery.data?.total}
         actions={
           <>
             <HelpButton topic="keys.list" />
             {isWriter && (
               <Button type="button" onClick={() => setParam('create', '1')}>
                 <Plus />
-                {t('users.create')}
+                {t(narrow ? 'users.create_submit' : 'users.create')}
               </Button>
             )}
           </>
         }
       />
 
-      <div className={cn('flex flex-col gap-3', noUsers && 'hidden')}>
+      <div className={cn('@container flex flex-col gap-2', noUsers && 'hidden')}>
         <div className="flex flex-wrap items-center gap-2">
-          <Input
-            type="search"
-            value={searchInput}
-            onChange={(e) => search(e.target.value)}
-            placeholder={t('users.search_placeholder')}
-            className="w-full sm:max-w-md sm:flex-1"
-            aria-label={t('common.search')}
-          />
-          <div className="ml-auto flex items-center gap-2">
+          <div className="relative min-w-0 flex-1 md:min-w-48 md:max-w-82">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-mute"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={t('users.search_placeholder')}
+              className="h-10 pl-10"
+              aria-label={t('common.search')}
+            />
+          </div>
+          <div className="flex items-center gap-2">
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    title={t('users.filters')}
+                    aria-label={t('users.filters')}
+                  />
+                }
+              >
                 <ListFilter />
-                {t('users.filters')}
                 {extraFilters > 0 && <span className="mono text-mono text-mute">{extraFilters}</span>}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-56">
@@ -573,14 +650,24 @@ export function UsersPage() {
               </DropdownMenuContent>
             </DropdownMenu>
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button type="button" variant="outline" className="hidden md:inline-flex" />}>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="hidden md:inline-flex"
+                    title={t('users.columns')}
+                    aria-label={t('users.columns')}
+                  />
+                }
+              >
                 <Columns3 />
-                {t('users.columns')}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>{t('users.columns_hint')}</DropdownMenuLabel>
-                  {COLUMNS.map((col) => (
+                  {COLUMNS.filter((col) => col !== 'link' || isWriter).map((col) => (
                     <DropdownMenuCheckboxItem key={col} checked={show(col)} onCheckedChange={(on) => toggleColumn(col, !!on)}>
                       {t(`users.column_${col}`)}
                     </DropdownMenuCheckboxItem>
@@ -589,10 +676,12 @@ export function UsersPage() {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label={t('users.filter_state')} className="contents">
-            {chips.map((id) => {
+          <div
+            role="group"
+            aria-label={t('users.filter_state')}
+            className="flex w-full min-w-0 items-center gap-0.5 overflow-x-auto py-1 [scrollbar-width:thin] md:ml-auto md:w-auto"
+          >
+            {mainChips.map((id) => {
               const count = chipCount(id, summary);
               return (
                 <StateChip
@@ -606,29 +695,56 @@ export function UsersPage() {
                 />
               );
             })}
+            {moreChips.length > 0 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className={cn('h-9 px-2', moreChips.includes(state) && 'bg-primary/15 text-brand-ink')}
+                    />
+                  }
+                >
+                  {moreChips.includes(state) ? t(`users.filter_${state}`) : t('adminRefresh.more')}
+                  <ChevronDown />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuRadioGroup value={state} onValueChange={(v) => setState(v as StateFilter)}>
+                    {moreChips.map((id) => (
+                      <DropdownMenuRadioItem key={id} value={id} closeOnClick>
+                        {t(`users.filter_${id}`)} {chipCount(id, summary)}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
-          {extraFilters > 0 && <span aria-hidden="true" className="mx-1 h-5 w-px bg-hairline-strong" />}
-          {node && (
-            <ActiveFilter
-              label={t('users.filter_server_value', { name: nodeName })}
-              removeLabel={t('users.filter_remove', { name: t('users.filter_server_value', { name: nodeName }) })}
-              onRemove={() => setFilter('node', null)}
-            />
-          )}
-          {type !== 'all' && (
-            <ActiveFilter
-              label={t('users.filter_type_value', { name: typeName })}
-              removeLabel={t('users.filter_remove', { name: t('users.filter_type_value', { name: typeName }) })}
-              onRemove={() => setFilter('type', null)}
-            />
-          )}
-          {filtered && (
+        </div>
+        {filtered && (
+          <div className="flex flex-wrap items-center gap-2">
+            {node && (
+              <ActiveFilter
+                label={t('users.filter_server_value', { name: nodeName })}
+                removeLabel={t('users.filter_remove', { name: t('users.filter_server_value', { name: nodeName }) })}
+                onRemove={() => setFilter('node', null)}
+              />
+            )}
+            {type !== 'all' && (
+              <ActiveFilter
+                label={t('users.filter_type_value', { name: typeName })}
+                removeLabel={t('users.filter_remove', { name: t('users.filter_type_value', { name: typeName }) })}
+                onRemove={() => setFilter('type', null)}
+              />
+            )}
             <Button type="button" variant="ghost" size="sm" onClick={resetFilters}>
               <X />
               {t('users.reset_filters')}
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {isWriter && selected.size > 0 && (
@@ -713,10 +829,10 @@ export function UsersPage() {
                     )}
                     <TableHead>{t('users.column_name')}</TableHead>
                     <TableHead>{t('keys.column_status')}</TableHead>
+                    {show('servers') && <TableHead>{t('users.column_servers')}</TableHead>}
                     {show('online') && <TableHead>{t('users.column_online')}</TableHead>}
                     {show('expires') && <TableHead className="text-right">{t('users.column_expires')}</TableHead>}
                     {show('traffic') && <TableHead className="text-right">{t('users.column_traffic')}</TableHead>}
-                    {show('servers') && <TableHead>{t('users.column_servers')}</TableHead>}
                     {show('type') && <TableHead>{t('users.column_type')}</TableHead>}
                     {show('link') && (
                       <TableHead className="w-0">
@@ -732,6 +848,7 @@ export function UsersPage() {
                   {items.map((u) => (
                     <TableRow
                       key={u.id}
+                      className="h-16"
                       interactive
                       data-state={selected.has(u.id) ? 'selected' : undefined}
                       onClick={(e) => onRowClick(e, u.id)}
@@ -748,15 +865,21 @@ export function UsersPage() {
                       <TableCell className="max-w-64">
                         <button
                           type="button"
-                          className="block max-w-full rounded-control text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          onClick={() => openUser(u.id)}
+                          className="block max-w-full min-w-32 rounded-control text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          data-user-open=""
+                          onClick={(e) => openFromButton(e, u.id)}
                         >
-                          <UserName user={u} />
+                          <UserName user={u} showSlug={isWriter} />
                         </button>
                       </TableCell>
                       <TableCell>
                         <StateBadge state={u.state} />
                       </TableCell>
+                      {show('servers') && (
+                        <TableCell className="max-w-56 whitespace-normal">
+                          <ServerChips nodes={u.nodes} />
+                        </TableCell>
+                      )}
                       {show('online') && (
                         <TableCell>
                           <OnlineCell user={u} />
@@ -770,11 +893,6 @@ export function UsersPage() {
                       {show('traffic') && (
                         <TableCell className="mono text-right text-mono text-mute">
                           {measured(u) || u.traffic_30d > 0 ? formatBytes(u.traffic_30d) : '—'}
-                        </TableCell>
-                      )}
-                      {show('servers') && (
-                        <TableCell className="max-w-56 whitespace-normal">
-                          <ServerChips nodes={u.nodes} />
                         </TableCell>
                       )}
                       {show('type') && (
@@ -818,32 +936,42 @@ export function UsersPage() {
               {items.map((u) => (
                 <li
                   key={u.id}
-                  className="group/row flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-elevated"
+                  className="group/row flex min-h-18 cursor-pointer items-center gap-2 px-3 py-3 transition-colors hover:bg-elevated"
                   onClick={(e) => onRowClick(e, u.id)}
                 >
                   {isWriter && (
-                    <Checkbox
-                      className="mt-1"
-                      checked={selected.has(u.id)}
-                      onCheckedChange={(v) => toggleOne(u.id, !!v)}
-                      aria-label={u.label}
-                    />
+                    <Checkbox checked={selected.has(u.id)} onCheckedChange={(v) => toggleOne(u.id, !!v)} aria-label={u.label} />
                   )}
                   <button
                     type="button"
-                    className="min-w-0 flex-1 space-y-2 rounded-control text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => openUser(u.id)}
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-control text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    data-user-open=""
+                    onClick={(e) => openFromButton(e, u.id)}
                   >
-                    <UserName user={u} />
-                    <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                      <StateBadge state={u.state} />
-                      <ExpiresCell iso={u.expires_at} />
-                      {u.live.online && <OnlineCell user={u} />}
+                    <UserInitials label={u.label} />
+                    <span className="min-w-0 flex-1 space-y-1">
+                      <span className="block truncate text-label font-medium">{u.label}</span>
+                      <span className="block truncate text-micro text-mute">
+                        {u.nodes.map((n) => n.node_name || shortHost(n.hostname)).join(', ') || '—'}
+                        {u.live.online
+                          ? ` · ${t('users.fact_seen_now')}`
+                          : u.last_seen_at
+                            ? ` · ${formatRelativeTime(u.last_seen_at, i18n.language)}`
+                            : ''}
+                      </span>
                     </span>
-                    <ServerChips nodes={u.nodes} />
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      {u.state === 'active' && expiryTone(u.expires_at) === 'warn' ? (
+                        <ExpiresCell iso={u.expires_at} />
+                      ) : (
+                        <StateBadge state={u.state} className="gap-1.5 text-micro" />
+                      )}
+                      <span className="text-micro text-mute tabular-nums">
+                        {measured(u) || u.traffic_30d > 0 ? formatBytes(u.traffic_30d) : '—'}
+                      </span>
+                    </span>
                   </button>
-                  {isWriter && rowMenu(u)}
-                  <RowChevron className="mt-1" />
+                  {isWriter ? rowMenu(u) : <RowChevron />}
                 </li>
               ))}
             </ul>
@@ -860,27 +988,30 @@ export function UsersPage() {
         </>
       )}
 
-      <CreateUserDialog
-        open={createOpen}
-        onOpenChange={(o) => setParam('create', o ? '1' : null)}
-        onCreated={(created) => {
-          const next = new URLSearchParams(searchParams);
-          next.delete('create');
-          next.set('user', created.id);
-          setWelcomeId(created.id);
-          setSearchParams(next, { replace: true });
-        }}
-        onBatchCreated={setBatchResult}
-      />
+      {createOpen && (
+        <CreateUserDialog
+          open
+          onOpenChange={(o) => setParam('create', o ? '1' : null)}
+          onCreated={(created) => {
+            const next = new URLSearchParams(searchParams);
+            next.delete('create');
+            next.set('user', created.id);
+            setWelcomeId(created.id);
+            setSearchParams(next, { replace: true });
+          }}
+          onBatchCreated={setBatchResult}
+        />
+      )}
 
       <UserDialog
         open={!!openId}
         onOpenChange={(o) => !o && openUser(null)}
         keyId={openId}
+        returnFocus={opener}
         welcome={!!openId && welcomeId === openId}
       />
 
-      {batchResult && (
+      {isWriter && batchResult && (
         <BatchResultDialog
           open={!!batchResult}
           onOpenChange={(o) => !o && setBatchResult(null)}
@@ -889,49 +1020,56 @@ export function UsersPage() {
         />
       )}
 
-      <ConfirmDialog
-        open={!!deleteTarget}
-        onOpenChange={(o) => !o && setDeleteTarget(null)}
-        title={t('users.delete_title', { label: deleteTarget?.label ?? '' })}
-        description={t('users.delete_description')}
-        destructive
-        confirmLabel={t('common.delete')}
-        onConfirm={async () => {
-          if (!deleteTarget) return;
-          try {
-            await deleteKey.mutateAsync(deleteTarget.id);
-            toggleOne(deleteTarget.id, false);
-            toast.add({ description: t('users.deleted'), type: 'success' });
-          } catch (err) {
-            toast.add({ description: errText(err, t('common.error_generic')), type: 'error' });
-          }
-        }}
-      />
+      {isWriter && deleteTarget && (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setDeleteTarget(null)}
+          title={t('users.delete_title', { label: deleteTarget.label })}
+          description={t('users.delete_description')}
+          destructive
+          confirmLabel={t('common.delete')}
+          onConfirm={async () => {
+            try {
+              await deleteKey.mutateAsync(deleteTarget.id);
+              toggleOne(deleteTarget.id, false);
+              toast.add({ description: t('users.deleted'), type: 'success' });
+            } catch (err) {
+              toast.add({ description: errText(err, t('common.error_generic')), type: 'error' });
+            }
+          }}
+        />
+      )}
 
-      <ConfirmDialog
-        open={bulk === 'revoke'}
-        onOpenChange={(o) => !o && setBulk(null)}
-        title={t('users.bulk_revoke_title', { count: selected.size })}
-        description={t('users.bulk_revoke_description')}
-        destructive
-        confirmLabel={t('users.revoke')}
-        onConfirm={() => runBulk('revoke')}
-      />
-      <ConfirmDialog
-        open={bulk === 'delete'}
-        onOpenChange={(o) => !o && setBulk(null)}
-        title={t('users.bulk_delete_title', { count: selected.size })}
-        description={t('keys.bulk_delete_description')}
-        destructive
-        confirmLabel={t('common.delete')}
-        onConfirm={() => runBulk('delete')}
-      />
-      <BulkExtendDialog
-        open={bulk === 'extend'}
-        onOpenChange={(o) => !o && setBulk(null)}
-        count={selected.size}
-        onConfirm={(iso) => runBulk('extend', iso)}
-      />
+      {isWriter && bulk === 'revoke' && (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setBulk(null)}
+          title={t('users.bulk_revoke_title', { count: selected.size })}
+          description={t('users.bulk_revoke_description')}
+          destructive
+          confirmLabel={t('users.revoke')}
+          onConfirm={() => runBulk('revoke')}
+        />
+      )}
+      {isWriter && bulk === 'delete' && (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setBulk(null)}
+          title={t('users.bulk_delete_title', { count: selected.size })}
+          description={t('keys.bulk_delete_description')}
+          destructive
+          confirmLabel={t('common.delete')}
+          onConfirm={() => runBulk('delete')}
+        />
+      )}
+      {isWriter && bulk === 'extend' && (
+        <BulkExtendDialog
+          open
+          onOpenChange={(o) => !o && setBulk(null)}
+          count={selected.size}
+          onConfirm={(iso) => runBulk('extend', iso)}
+        />
+      )}
     </>
   );
 }
