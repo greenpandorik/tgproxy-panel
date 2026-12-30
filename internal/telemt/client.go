@@ -52,6 +52,10 @@ func (c *Client) httpc() *http.Client {
 
 // do performs one API call and unwraps the envelope into out, returning the config revision.
 func (c *Client) do(ctx context.Context, method, path string, body, out any) (string, error) {
+	return c.doIfMatch(ctx, method, path, body, out, "")
+}
+
+func (c *Client) doIfMatch(ctx context.Context, method, path string, body, out any, revision string) (string, error) {
 	var rdr io.Reader
 	if body != nil {
 		raw, err := json.Marshal(body)
@@ -66,6 +70,9 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any) (st
 	}
 	if c.AuthHeader != "" {
 		req.Header.Set("Authorization", c.AuthHeader)
+	}
+	if revision != "" {
+		req.Header.Set("If-Match", revision)
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
@@ -209,6 +216,17 @@ func (c *Client) PatchConfig(ctx context.Context, patch map[string]any, reload b
 	}
 	var out PatchConfigResult
 	_, err := c.do(ctx, http.MethodPatch, path, patch, &out)
+	return out, err
+}
+
+// PatchConfigAtRevision applies a patch without reload only to the config
+// read by the caller. A concurrent change is reported as revision_conflict.
+func (c *Client) PatchConfigAtRevision(ctx context.Context, patch map[string]any, revision string) (PatchConfigResult, error) {
+	var out PatchConfigResult
+	if strings.TrimSpace(revision) == "" || strings.TrimSpace(revision) == "*" {
+		return out, fmt.Errorf("telemt: missing configuration revision")
+	}
+	_, err := c.doIfMatch(ctx, http.MethodPatch, "/v1/config", patch, &out, revision)
 	return out, err
 }
 

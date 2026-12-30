@@ -25,6 +25,7 @@ type fakeTelemt struct {
 	configRevision     string
 	profileConflicts   int
 	editDuringConflict bool
+	editAfterRead      bool
 	editAfterReload    string
 	version            string
 	ignoreBasePath     bool
@@ -203,8 +204,17 @@ func (f *fakeTelemt) handle(w http.ResponseWriter, r *http.Request) {
 		f.ok(w, f.config)
 	case route == "PATCH /v1/config":
 		f.patches = append(f.patches, string(body))
+		if f.editAfterRead && len(f.patches) == 2 {
+			f.configRevision = "concurrent-change"
+			f.config["web"].(map[string]any)["vhosts"].([]any)[0].(map[string]any)["host"] = "external.example.com"
+		}
+		if rev := r.Header.Get("If-Match"); rev != "" && rev != f.configRevision {
+			f.fail(w, http.StatusConflict, "revision_conflict", "Revision mismatch")
+			return
+		}
 		if f.profileConflicts > 0 {
 			f.profileConflicts--
+			f.configRevision = "after-user-write"
 			if f.editDuringConflict {
 				f.config["web"].(map[string]any)["vhosts"].([]any)[0].(map[string]any)["host"] = "changed.example.com"
 			}
@@ -447,19 +457,21 @@ const (
 
 func TestTelemtProfileConflict(t *testing.T) {
 	for _, tc := range []struct {
-		name          string
-		conflicts     int
-		edit, success bool
-		attempts      int
+		name                    string
+		conflicts               int
+		edit, lateEdit, success bool
+		attempts                int
 	}{
-		{"runtime settled", 1, false, true, 2},
-		{"concurrent edit", 1, true, false, 1},
-		{"persistent conflict", 3, false, false, 2},
+		{"runtime settled", 1, false, false, true, 2},
+		{"concurrent edit", 1, true, false, false, 1},
+		{"edit between read and retry", 1, false, true, false, 2},
+		{"persistent conflict", 3, false, false, false, 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			h, _, ft := telemtHandler(t, &fakeExec{})
 			ft.profileConflicts = tc.conflicts
 			ft.editDuringConflict = tc.edit
+			ft.editAfterRead = tc.lateEdit
 			result := h.Apply(t.Context(), &agentv1.ApplyRequest{ApplyProfiles: true, Profiles: profiles("node", secretNode, "k1", secretK1)})
 			_, writes, patches, _ := ft.snapshot()
 			if result.Ok != tc.success || len(patches) != tc.attempts {

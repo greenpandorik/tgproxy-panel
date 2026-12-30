@@ -1110,12 +1110,12 @@ func (h *Handler) reconcileTelemtUsers(ctx context.Context, lg *applyLog, desire
 				return changed, reload, ctx.Err()
 			case <-time.After(150 * time.Millisecond):
 			}
-			fresh, _, readErr := h.tm.GetConfig(ctx)
+			fresh, revision, readErr := h.tm.GetConfig(ctx)
 			if readErr != nil {
 				return changed, reload, fmt.Errorf("read telemt config after conflict: %w", readErr)
 			}
 			if reflect.DeepEqual(fresh["web"], web) {
-				out, err = h.tm.PatchConfig(ctx, patch, false)
+				out, err = h.tm.PatchConfigAtRevision(ctx, patch, revision)
 			}
 		}
 		if err != nil {
