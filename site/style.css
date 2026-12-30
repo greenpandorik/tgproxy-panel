@@ -218,3 +218,11 @@ footer a:hover { color: var(--ink); }
 .api-guide .cmd code { overflow-wrap: normal; background: none; padding: 0; color: inherit; }
 .api-guide h3 { margin-top: 24px; }
 .api-guide .api-routes td:nth-child(3) code { white-space: nowrap; overflow-wrap: normal; }
+
+/* Static public interface preview and manually started product tour. */
+.demo-tour-layout { display:grid; grid-template-columns: minmax(0, .74fr) minmax(0, 1.26fr); gap:32px; align-items:center; }
+.demo-release { display:inline-flex; margin-bottom:12px; color:var(--accent); font-weight:600; text-decoration:none; font-size:.9rem; }
+.demo-cta { background:var(--accent); color:#fff; }
+@media(prefers-color-scheme:dark){.demo-cta { color:var(--paper); }}
+.tour-video { width:100%; display:block; aspect-ratio:16 / 9; background:#0d151b; border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); }
+@media(max-width:850px){.demo-tour-layout { grid-template-columns:1fr; gap:20px; }}

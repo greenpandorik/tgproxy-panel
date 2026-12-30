@@ -56,4 +56,18 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://tgproxypanel.com/en/api/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://tgproxypanel.com/en/api/"/>
   </url>
+  <url>
+    <loc>https://tgproxypanel.com/demo/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://tgproxypanel.com/demo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tgproxypanel.com/en/demo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tgproxypanel.com/en/demo/"/>
+  </url>
+  <url>
+    <loc>https://tgproxypanel.com/en/demo/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://tgproxypanel.com/demo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://tgproxypanel.com/en/demo/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://tgproxypanel.com/en/demo/"/>
+  </url>
 </urlset>
