@@ -22,27 +22,29 @@ import (
 )
 
 type fakeTelemt struct {
-	configRevision  string
-	editAfterReload string
-	version         string
-	ignoreBasePath  bool
-	mu              sync.Mutex
-	users           map[string]string // username -> secret
-	attrs           map[string]map[string]any
-	userWrites      map[string][]string // username -> raw bodies of POST/PATCH for that user
-	config          map[string]any
-	writes          []string // "METHOD path" of every mutating call, in order
-	patches         []string // raw bodies of PATCH /v1/config
-	reloads         int
-	reloadStates    []string
-	deferFields     []string // deferred_process_fields the next PATCH /v1/config reports
-	ready           bool
-	failOn          string // "METHOD path" prefix that must answer 500
-	upstreams       map[string]any
-	metricsText     string
-	webStatus       map[string]any
-	authSeen        map[string]bool
-	srv             *httptest.Server
+	configRevision     string
+	profileConflicts   int
+	editDuringConflict bool
+	editAfterReload    string
+	version            string
+	ignoreBasePath     bool
+	mu                 sync.Mutex
+	users              map[string]string // username -> secret
+	attrs              map[string]map[string]any
+	userWrites         map[string][]string // username -> raw bodies of POST/PATCH for that user
+	config             map[string]any
+	writes             []string // "METHOD path" of every mutating call, in order
+	patches            []string // raw bodies of PATCH /v1/config
+	reloads            int
+	reloadStates       []string
+	deferFields        []string // deferred_process_fields the next PATCH /v1/config reports
+	ready              bool
+	failOn             string // "METHOD path" prefix that must answer 500
+	upstreams          map[string]any
+	metricsText        string
+	webStatus          map[string]any
+	authSeen           map[string]bool
+	srv                *httptest.Server
 }
 
 func newFakeTelemt(t *testing.T, decoyDir string) *fakeTelemt {
@@ -201,6 +203,14 @@ func (f *fakeTelemt) handle(w http.ResponseWriter, r *http.Request) {
 		f.ok(w, f.config)
 	case route == "PATCH /v1/config":
 		f.patches = append(f.patches, string(body))
+		if f.profileConflicts > 0 {
+			f.profileConflicts--
+			if f.editDuringConflict {
+				f.config["web"].(map[string]any)["vhosts"].([]any)[0].(map[string]any)["host"] = "changed.example.com"
+			}
+			f.fail(w, http.StatusConflict, "runtime_conflict", "Runtime configuration changed")
+			return
+		}
 		var patch map[string]any
 		if err := json.Unmarshal(body, &patch); err != nil {
 			f.fail(w, http.StatusBadRequest, "bad_request", "invalid json")
@@ -434,6 +444,33 @@ const (
 	secretK1   = "11111111111111111111111111111111"
 	secretK2   = "22222222222222222222222222222222"
 )
+
+func TestTelemtProfileConflict(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		conflicts     int
+		edit, success bool
+		attempts      int
+	}{
+		{"runtime settled", 1, false, true, 2},
+		{"concurrent edit", 1, true, false, 1},
+		{"persistent conflict", 3, false, false, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h, _, ft := telemtHandler(t, &fakeExec{})
+			ft.profileConflicts = tc.conflicts
+			ft.editDuringConflict = tc.edit
+			result := h.Apply(t.Context(), &agentv1.ApplyRequest{ApplyProfiles: true, Profiles: profiles("node", secretNode, "k1", secretK1)})
+			_, writes, patches, _ := ft.snapshot()
+			if result.Ok != tc.success || len(patches) != tc.attempts {
+				t.Fatalf("ok=%v attempts=%d, want ok=%v attempts=%d", result.Ok, len(patches), tc.success, tc.attempts)
+			}
+			if strings.Count(strings.Join(writes, ";"), "POST /v1/users") != 1 {
+				t.Fatalf("replayed user creation: %v", writes)
+			}
+		})
+	}
+}
 
 func TestTelemtApplyCreatesUserAndPatchesProfiles(t *testing.T) {
 	h, _, ft := telemtHandler(t, &fakeExec{})
